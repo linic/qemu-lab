@@ -13,11 +13,11 @@ the environment. The ones that choose what is shown:
 | `FROM`, `TO` | `QEMU_VIDEO_START`, `QEMU_VIDEO_END` | where the film starts and stops: seconds, or a part of a line `== ...` that the test prints |
 | `CROP` | `QEMU_VIDEO_CROP` | a part of the screen: `448x480` is the middle, `448x480+0+0` a corner |
 | `FPS` | `QEMU_VIDEO_FPS` | pictures a second to ask for |
-| `SOUNDS` | `QEMU_VIDEO_SOUNDS` | how many sounds there should be |
+| `SOUNDS` | `QEMU_VIDEO_SOUNDS` | how many sounds there should be, from one guest |
 
 The lines `== ...` are also the film's chapters, which a player lists (VLC:
 Playback, Chapter). A film that starts with the boot has a first one named
-"boot".
+"boot". One that starts in the middle of a chapter has that chapter first.
 
 The recording has everything, whatever the film shows. If you keep it
 (`KEEP=DIR`; make keeps it in `build/qemu-test/`), another film from it
@@ -87,8 +87,17 @@ computer to itself: another build beside the guest makes it slower.
 ## Loudness
 
 A program at full volume can still be quiet: timidity playing Mozart on an
-emulated AC97 reached 28 % of what a file can hold. join.py measures the loudest moment and brings it to
-1 dB under the maximum. `--gain 0` leaves the sound as it was.
+emulated AC97 reached 28 % of what a file can hold. So join.py makes the
+sound louder, until one of two limits:
+
+- **The loudest moment is 1 dB under the maximum.** That's the limit for
+  most music.
+- **The whole is at -14 LUFS**, a measure of how loud people find it, silences
+  left out. A long steady tone with the same loudest moment as a piece of
+  music is much louder: 13 LUFS, for two films made here. -14 is the level
+  that YouTube turns louder films down to.
+
+`--gain 0` leaves the sound as it was.
 
 ## Hands
 
@@ -150,8 +159,16 @@ this computer took all the pictures with one clock. It starts with the last
 guest that reaches `FROM`, and stops with the first that reaches `TO`. Put a
 `tcz_peers_wait` just before the line that `FROM` names (docs/network.md).
 
-It has no sound: four sound cards at once would need a choice of whom to
-hear.
+With a sound card (`-p` or `-c` after the film's name, `QEMU_PEERS_AUDIO` in
+a Makefile), the film also has what each guest played. A guest's sound comes
+from the side where its screen is: of two guests, guest 1 is on the left, and
+guest 2 on the right. With cables (`-c`), each of two guests can also record
+what the other plays: docs/sound.md.
+
+    PEERS=2 film/film.sh film.mp4 -c -m 486 KERNEL INITRD PROBE
+
+**The kernel writes on the screen too**, in the middle of what your test
+shows. `sudo dmesg -n 3` in the guest keeps all but errors away.
 
 ## What it costs
 

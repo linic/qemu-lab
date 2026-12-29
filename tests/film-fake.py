@@ -15,7 +15,8 @@ usage: tests/film-fake.py DIR KIND
   dry     one sound of 4 s, from a guest whose card ran dry four times
   mute    no sound at all
   later   what "good" shows, on another guest whose recording began 0.7 s
-          later: the same moment is 0.7 s less on its clock
+          later: the same moment is 0.7 s less on its clock. It plays an
+          octave higher
   boot    a boot: text of one size, then graphics of another, and chapters
           that come in a rush after it
 """
@@ -50,7 +51,7 @@ def main():
     random.seed(1)
     sounds = {"slow": [(1.0, 10.0)], "dry": [(1 + 1.3 * i, 0.8) for i in range(5)], "mute": []}.get(kind, SOUNDS)
     speed = 10 / 11 if kind == "slow" else 1.0
-    shift = 0.7 if kind == "later" else 0.0
+    shift, pitch = (0.7, 880) if kind == "later" else (0.0, 440)
     with open(f"{folder}/began.txt", "w", encoding="utf-8") as out:
         out.write(f"{100 + shift:.3f}\n")
     with open(f"{folder}/frames.txt", "w", encoding="utf-8") as out:
@@ -64,25 +65,25 @@ def main():
             out.write("3.000 machine\n3.500 loaded\n4.500 the test\n10.000 the end\n")
         else:
             out.write(f"0.000 a start\n{8 - shift:.3f} the = third; one\n")
-    if not sounds or kind in ("later", "boot"):
+    if not sounds or kind == "boot":
         return
 
     # What the file would hold at every millisecond, then the looks at it.
     samples = array.array("h")
     looks, size, last_look = [], 0, -1.0
     for ms in range(int(LENGTH * 1000)):
-        when = ms / 1000
+        when = ms / 1000 + shift
         for begin, lasts in sounds:
             if begin <= when < begin + lasts / speed:
                 for _ in range(round((when + 0.001 - begin) * speed * RATE) - round((when - begin) * speed * RATE)):
-                    value = int(8000 * math.sin(len(samples) / 2 * 2 * math.pi * 440 / RATE))
+                    value = int(8000 * math.sin(len(samples) / 2 * 2 * math.pi * pitch / RATE))
                     samples += array.array("h", [value, value])
         written = (len(samples) * 2 + 44) // BLOCK * BLOCK
         if when - last_look >= (random.uniform(0.083, 0.14) if kind == "coarse" else 0.005):
             last_look = when
             if written != size or kind == "coarse":
                 size = written
-                looks.append((when, size))
+                looks.append((when - shift, size))
     looks.append((LENGTH + 0.5, len(samples) * 2 + 44))   # QEMU ends
     with open(f"{folder}/sound.txt", "w", encoding="utf-8") as out:
         out.writelines(f"{when:.3f} {size}\n" for when, size in looks)

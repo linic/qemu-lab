@@ -18,10 +18,12 @@
 #   CROP    WIDTHxHEIGHT: only the middle of the screen; WIDTHxHEIGHT+X+Y:
 #           only that part
 #   SOUNDS  how many sounds, with silence between them, there should be: a
-#           guest that is too slow cuts one sound in pieces
+#           guest that is too slow cuts one sound in pieces. For one guest
 #   CARD    QEMU's options for another sound card (boot/qemu.sh -p)
-#   PEERS   film this many guests on one network, side by side and without
-#           sound: boot/peers.sh
+#   PEERS   film this many guests on one network, side by side:
+#           boot/peers.sh. They have a sound card, and the film their sound,
+#           if QEMU_SH_ARGUMENTS has -p, or -c, which wires two of them to
+#           each other
 #   KEEP    a folder for the guest's results, the recording with them:
 #           film/join.py can then make another film from it, with other
 #           limits, and no boot

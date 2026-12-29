@@ -25,6 +25,8 @@ fake() {
 	tests/film-fake.py "$out/$kind" "$kind" && film/join.py "$@" "$out/$kind" "$out/$kind.mp4"
 }
 shows() { ffprobe -v error -select_streams v:0 -show_entries stream=width,height,duration -of csv=p=0 "$1"; }
+# How loud people find it, in LUFS.
+loudness() { ffmpeg -hide_banner -nostats -i "$1" -af ebur128 -f null - 2>&1 | sed -n 's/^ *I: *\(.*\) LUFS$/\1/p'; }
 chapters() { ffprobe -v error -show_entries chapter_tags=title -of csv=p=0 "$1"; }
 
 join() {
@@ -44,6 +46,15 @@ join() {
 	tests/film-fake.py "$out/later" later
 	check 0 "" "two guests, side by side" film/join.py "$out/good" "$out/later" "$out/two.mp4"
 	check 0 "changes" "whose screens change together" tests/film-together.py "$out/two.mp4"
+	check 0 "picture after sound" "with their sound" tests/film-measure.py "$out/two.mp4" 3 0.1
+	ffmpeg -v error -y -i "$out/two.mp4" "$out/two.wav"
+	check 0 "right .* 880 Hz" "guest 1's on the left, guest 2's on the right" probes/sound/tones.py hear "$out/two.wav" 440 880 3
+	check 0 "WARNING: guest 2: 10.0 s" "one of whom is a little slow" film/join.py "$out/good" "$out/slow" "$out/two.mp4"
+	check 0 "^two.mp4\|two.mp4: " "a film that starts in the middle of a chapter" film/join.py --from 1.5 --to 11 "$out/good" "$out/two.mp4"
+	check 0 "^0.0*,a start" "has that chapter first" ffprobe -v error -show_entries chapter=start_time:chapter_tags=title -of csv=p=0 "$out/two.mp4"
+	check 0 "^-1[345]\." "a steady tone isn't as loud as it could be" loudness "$out/good.mp4"
+	check 0 "" "unless it is asked for" fake good --gain 11
+	check 0 "^-[1-4]\." "and then it is" loudness "$out/good.mp4"
 	check 0 "waited for the rest" "sound_stops, past a short pause" tests/sound-stops.sh
 }
 guest() {

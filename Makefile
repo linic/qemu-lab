@@ -35,10 +35,11 @@ test-film:
 	tests/film.sh guest hands
 	tests/extensions.sh film sound
 
-# An AC97 on its own, then two guests wired together. Needs pulseaudio and
-# pulseaudio-utils.
+# An AC97 on its own, a guest that hears itself, then two guests wired to
+# each other, and a film of two. Needs pulseaudio and pulseaudio-utils.
 test-sound:
 	tests/sound.sh
+	tests/extensions.sh cables
 
 # Extensions on an NFS share of this computer (docs/network.md):
 #   make test-nfs NFS_DIR=/srv/tinycore-nfs

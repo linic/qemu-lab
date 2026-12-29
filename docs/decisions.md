@@ -120,6 +120,28 @@ another end or another crop takes seconds, without a boot.
 timed by this computer's clock. That's what puts the sound at its place and
 two guests in step.
 
+**A steady tone isn't as loud as it could be.** The sound is raised to a
+level that people find comfortable, not only to the largest number that fits:
+docs/film.md, "Loudness".
+
+## Sound
+
+**A PulseAudio of the test's own joins the cards.** QEMU has no cable of its
+own between two guests. ALSA's loopback needs a kernel module and root, and
+the desktop's PulseAudio would mix other sounds in. The cost is two packages
+on this computer, for whoever records.
+
+**A cable's recording looks like QEMU's own `wav` file**, without the
+silences. So `film/heard.sh`, the films and the hands have one kind of file
+to read.
+
+**Exactly two guests are wired.** With more, each would hear a mix, which has
+to be resampled, and the samples would no longer arrive as they were played.
+Films take the sound of any number of guests.
+
+**A guest can't be fed a file from outside.** Playing it in the guest, which
+then hears itself, does the same, and the test knows when it starts.
+
 ## Several guests
 
 **A multicast socket on this computer.** Any number of guests share it, with

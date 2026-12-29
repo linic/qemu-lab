@@ -7,15 +7,18 @@ usage: film/join.py [options] RESULTS... FILM.mp4
   RESULTS         a guest's results (boot/qemu.sh -d): film/ in it holds the
                   pictures and their times, audio.wav the sound. With
                   several guests, the film shows them side by side, in step,
-                  without sound
+                  and each one's sound comes from the side where its screen
+                  is: guest 1 on the left, guest 2 on the right
   --from WHERE    start there, and
   --to WHERE      stop there: seconds, or a part of a chapter's title
   --crop SIZE     keep a part of the screen: WIDTHxHEIGHT from its middle,
                   where a window is when no window manager places it, or
                   WIDTHxHEIGHT+X+Y from a point, as X writes it
-  --sounds N      warn unless there are N sounds with silence between them
+  --sounds N      warn unless there are N sounds with silence between them,
+                  in the film of one guest
   --gain DB       make the sound louder by DB decibels. Without it, the
-                  loudest moment is brought to 1 dB under the maximum
+                  loudest moment is brought to 1 dB under the maximum, or
+                  the whole to -14 LUFS, whichever is quieter
 
 It prints when each sound started and stopped, and says so when the guest
 didn't keep up. Needs ffmpeg, with libx264.
@@ -35,7 +38,6 @@ The look at the file can come late, never early. So a line's beginning is
 corrected to the smallest one that follows it.
 """
 import argparse
-import array
 import math
 import os
 import re
@@ -48,11 +50,13 @@ import wave
 PAUSE = 0.15      # seconds: a longer jump is a pause, a shorter one is a guest that is late
 LATE = 0.5        # seconds of lateness that deserve a warning
 SHORT = 1.0       # seconds: a silence under this may be a card that ran dry
-SILENT = 256      # a peak below this (of 32,767) is no sound worth making louder
-TOP = 32767 * 10 ** (-1 / 20)
+SILENT = -42.0    # decibels: a loudest moment under this is no sound worth making louder
+TOP = -1.0        # decibels under the maximum, for the loudest moment
+LOUD = -14.0      # LUFS, how loud people find the whole: YouTube turns down what is louder
 MOST_GAIN = 30    # decibels
 BRIEF = 1.5       # seconds: a chapter under this, right after the boot, is part of it
 FILM = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23"]
+SOUND = ["-c:a", "aac", "-b:a", "160k"]
 
 
 def read_sound(path):
@@ -175,11 +179,18 @@ class Recording:
     def titles(self, path):
         """Write the chapters, in the file that ffmpeg reads them from.
 
+        The first one is the chapter that is going on when the film starts.
+        With several guests that one began a moment before, since the film
+        waits for the last guest.
+
         A film that starts with the boot has no title for it yet: "boot".
         It takes in the very short chapters after it, since the guest's
         first lines reach the serial console once a second, a few at once.
         """
-        inside = [(max(when - self.start, 0.0), title) for when, title in self.chapters if self.start <= when < self.stop]
+        inside = [(when - self.start, title) for when, title in self.chapters if self.start < when < self.stop]
+        before = [title for when, title in self.chapters if when <= self.start]
+        if before:
+            inside.insert(0, (0.0, before[-1]))
         if self.start == 0 and inside and inside[0][0] > 0:
             ends = [when for when, _ in inside[1:]] + [self.stop]
             while len(inside) > 1 and ends[0] - inside[0][0] < BRIEF:
@@ -195,9 +206,9 @@ class Recording:
                     out.write(f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={when * 1000:.0f}\nEND={after * 1000:.0f}\ntitle={title}\n")
 
 
-def hear(recording, wanted, gain, work):
-    """Put the sound in a WAV as long as the film, say what there was, and
-    give the gain in decibels."""
+def hear(recording, path, wanted=None, who=""):
+    """Put the guest's sound in PATH, a WAV as long as the film, and say
+    what there was."""
     start, length = recording.start, recording.stop - recording.start
     sound, channels, samples = (b"", 2, 44100)
     if os.path.exists(f"{recording.folder}/audio.wav"):
@@ -212,32 +223,57 @@ def hear(recording, wanted, gain, work):
         end = begin + (last - first) / rate
         short += before is not None and begin - before < SHORT
         note = f", after {begin - before:.2f} s of silence" if before is not None else ""
-        print(f"sound from {begin - start:.2f} to {end - start:.2f} s{note}")
+        print(f"{who}sound from {begin - start:.2f} to {end - start:.2f} s{note}")
         late, before = late + lateness, end
     heard = len(sound) / rate
     if late > LATE:
-        print(f"join.py: WARNING: {heard:.1f} s of sound took {heard + late:.1f} s to play: the guest "
+        print(f"join.py: WARNING: {who}{heard:.1f} s of sound took {heard + late:.1f} s to play: the guest "
               "didn't keep up, and the sound drifts from the picture")
     elif wanted is not None and wanted != len(parts):
         print(f"join.py: WARNING: {len(parts)} sounds, not {wanted}: if there are too many, "
               "the guest didn't keep up")
     elif short and wanted is None:
-        print(f"join.py: {short} of the silences are under {SHORT:.0f} s: if none was meant, the guest didn't keep up")
+        print(f"join.py: {who}{short} of the silences are under {SHORT:.0f} s: if none was meant, the guest didn't keep up")
     elif parts:
-        print(f"{heard:.2f} s of sound, {late:.2f} s late: the guest kept up")
-    placed = place(sound, parts, rate, frame, start, length)
-
-    values = array.array("h", placed)
-    if sys.byteorder == "big":
-        values.byteswap()
-    peak = max(max(values, default=0), -min(values, default=0))
-    if gain is None:
-        gain = min(20 * math.log10(TOP / peak), MOST_GAIN) if peak >= SILENT else 0.0
-    print(f"the loudest moment is at {100 * peak / 32767:.0f} % of the maximum: {gain:+.1f} dB"
-          if peak >= SILENT else "the film is silent")
-    with wave.open(f"{work}/sound.wav", "wb") as out:
+        print(f"{who}{heard:.2f} s of sound, {late:.2f} s late: the guest kept up")
+    with wave.open(path, "wb") as out:
         out.setparams((channels, 2, samples, 0, "NONE", ""))
-        out.writeframes(placed)
+        out.writeframes(place(sound, parts, rate, frame, start, length))
+
+
+def mix(sounds, path):
+    """Put the sounds of several guests in one, each on its side. SOUNDS is
+    a list of (WAV file, side), and a side goes from 0, the left, to 1.
+
+    The sum of two loud sounds can be more than 16 bits hold, so it is
+    written as floating point numbers.
+    """
+    inputs, steps = [], []
+    for i, (name, side) in enumerate(sounds):
+        inputs += ["-i", name]
+        steps.append(f"[{i}:a]pan=mono|c0=0.5*c0+0.5*c1,pan=stereo|c0={1 - side:.3f}*c0|c1={side:.3f}*c0[{i}]")
+    joined = "".join(f"[{i}]" for i in range(len(sounds)))
+    ffmpeg(*inputs, "-filter_complex", f"{';'.join(steps)};{joined}amix=inputs={len(sounds)}:normalize=0[all]",
+           "-map", "[all]", "-c:a", "pcm_f32le", path)
+
+
+def level(path, gain):
+    """How many decibels louder the sound in PATH should be: GAIN, if it is
+    given. ffmpeg measures the loudest moment, and how loud the whole is
+    without its silences: a long steady tone is much louder than music
+    whose loudest moment is the same."""
+    said = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "ebur128=peak=sample", "-f", "null", "-"],
+                          stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False).stderr
+    whole, peak = re.findall(r"I: +(-?[\d.]+) LUFS", said), re.findall(r"Peak: +(-?[\d.]+|-inf) dBFS", said)
+    if not whole or not peak:
+        sys.exit(f"join.py: ffmpeg couldn't measure the sound:\n{said}")
+    whole, peak = float(whole[-1]), float(peak[-1])
+    if peak < SILENT:
+        print("the film is silent")
+        return gain or 0.0
+    if gain is None:
+        gain = min(TOP - peak, LOUD - whole, MOST_GAIN)
+    print(f"the loudest moment is at {100 * 10 ** (peak / 20):.0f} % of the maximum, the whole at {whole:.0f} LUFS: {gain:+.1f} dB")
     return gain
 
 
@@ -276,13 +312,14 @@ def ffmpeg(*arguments):
 
 def one_guest(recording, options, work):
     """The film of one guest, with its sound."""
-    gain = hear(recording, options.sounds, options.gain, work)
+    hear(recording, f"{work}/sound.wav", options.sounds)
+    gain = level(f"{work}/sound.wav", options.gain)
     fit, _ = fitting(recording.size(), options.crop)
     recording.shown(f"{work}/pictures.txt")
     recording.titles(f"{work}/titles.txt")
     ffmpeg("-f", "concat", "-safe", "0", "-i", f"{work}/pictures.txt", "-i", f"{work}/sound.wav", "-i", f"{work}/titles.txt",
            "-map", "0:v", "-map_chapters", "2", "-vf", f"{fit},{STEADY}", *FILM,
-           "-map", "1:a", "-af", f"volume={gain:.2f}dB", "-c:a", "aac", "-b:a", "160k",
+           "-map", "1:a", "-af", f"volume={gain:.2f}dB", *SOUND,
            "-t", f"{recording.stop - recording.start:.3f}", "-movflags", "+faststart", options.film)
 
 
@@ -298,7 +335,7 @@ def several_guests(recordings, options, work):
     sizes = [recording.size() for recording in recordings]
     fit, (width, height) = fitting((max(w for w, _ in sizes), max(h for _, h in sizes)), options.crop)
     width, height = width + 8, height + 8  # a black line around each
-    inputs, places, columns = [], [], math.ceil(math.sqrt(len(recordings)))
+    inputs, places, sounds, columns = [], [], [], math.ceil(math.sqrt(len(recordings)))
     for i, recording in enumerate(recordings):
         recording.shown(f"{work}/pictures-{i}.txt")
         ffmpeg("-f", "concat", "-safe", "0", "-i", f"{work}/pictures-{i}.txt",
@@ -306,11 +343,20 @@ def several_guests(recordings, options, work):
                "-c:v", "libx264", "-preset", "ultrafast", "-qp", "0", f"{work}/guest-{i}.mkv")
         inputs += ["-i", f"{work}/guest-{i}.mkv"]
         places.append(f"{i % columns * width}_{i // columns * height}")
+        if os.path.exists(f"{recording.folder}/audio.wav"):
+            hear(recording, f"{work}/sound-{i}.wav", who=f"guest {i + 1}: ")
+            sounds.append((f"{work}/sound-{i}.wav", i % columns / (columns - 1)))
+    sound = []
+    if sounds:
+        mix(sounds, f"{work}/sound.wav")
+        gain = level(f"{work}/sound.wav", options.gain)
+        inputs += ["-i", f"{work}/sound.wav"]
+        sound = ["-map", f"{len(recordings)}:a", "-af", f"volume={gain:.2f}dB", *SOUND]
     recordings[0].titles(f"{work}/titles.txt")
-    ffmpeg(*inputs, "-i", f"{work}/titles.txt", "-map_chapters", str(len(recordings)), "-filter_complex",
+    ffmpeg(*inputs, "-i", f"{work}/titles.txt", "-map_chapters", str(len(inputs) // 2), "-filter_complex",
            "".join(f"[{i}:v]" for i in range(len(recordings))) +
            f"xstack=inputs={len(recordings)}:layout={'|'.join(places)}:fill=black,format=yuv420p[v]",
-           "-map", "[v]", *FILM, "-t", f"{length:.3f}", "-movflags", "+faststart", options.film)
+           "-map", "[v]", *FILM, *sound, "-t", f"{length:.3f}", "-movflags", "+faststart", options.film)
 
 
 def main():

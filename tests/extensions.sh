@@ -7,9 +7,10 @@
 # (tests/extensions/make.sh) and a Makefile that has only what the lab asks
 # for.
 #
-# usage: tests/extensions.sh [settings|test|console|peers|film|sound]...
+# usage: tests/extensions.sh [settings|test|console|peers|film|sound|cables]...
 #   nothing: all of them. "settings" boots nothing.
-# Needs mksquashfs (squashfs-tools), and ffmpeg for the films.
+# Needs mksquashfs (squashfs-tools), ffmpeg for the films, and pulseaudio and
+# pulseaudio-utils for "cables".
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -55,7 +56,11 @@ settings() {
 	check 0 "the default target" "the default target stays the repository's" in_repository
 	check 2 "set QEMU_EXTENSIONS_DIR" "without the folder, it says what to set" in_repository QEMU_EXTENSIONS_DIR=
 	check 2 "TEST_LOAD is yes or no" "TEST_LOAD=later" in_repository TEST_LOAD=later
-	check 2 "QEMU_AUDIO is" "QEMU_AUDIO=mp3" in_repository QEMU_AUDIO=mp3
+	check 2 'not "mp3"' "QEMU_AUDIO=mp3" in_repository QEMU_AUDIO=mp3 QEMU_PEERS_AUDIO=
+	check 0 "peers.sh 2 build/qemu-peers -c " "two guests get the main test's sound card" in_repository -n qemu-test-peers \
+		QEMU_AUDIO=cables PEERS_TEST_SCRIPT=test/run.sh
+	check 0 "peers.sh 2 build/qemu-peers  -m" "or none" in_repository -n qemu-test-peers \
+		QEMU_AUDIO=wav QEMU_PEERS_AUDIO= PEERS_TEST_SCRIPT=test/run.sh
 	check 2 '"nothing-like-it" isn.t one' "BOOT with an extension that isn't there" in_repository qemu-boot BOOT=nothing-like-it
 	check 2 "name an extension" "qemu-boot without BOOT" in_repository qemu-boot
 	check 2 "set PEERS_TEST_SCRIPT" "qemu-test-peers without a script" in_repository qemu-peers-disk
@@ -90,22 +95,39 @@ film() {
 	check 0 "1456,408" "both screens are in it" ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$work/build/qemu-peers-video.mp4"
 	check 0 "sending" "and its chapters" ffprobe -v error -show_entries chapter_tags=title -of csv=p=0 "$work/build/qemu-peers-video.mp4"
 }
-sound() {
+notes() {
 	for hz in 440 660; do
 		ffmpeg -v error -y -f lavfi -i "sine=frequency=$hz:duration=2:sample_rate=44100" -ac 2 -c:a pcm_s16le "$work/$hz.wav" < /dev/null
 	done
+}
+sound() {
+	notes
 	set -- TEST_DEPS=alsa TEST_SCRIPT=test/notes.sh "TEST_FILES=$work/440.wav $work/660.wav" QEMU_RAM=160
 	check 0 "the guest kept up" "make qemu-video, with its sound" in_repository qemu-video "$@" \
 		QEMU_VIDEO_SOUNDS=2 QEMU_VIDEO_START="== silence" QEMU_VIDEO_END="== the end"
 	check 0 "note 660" "and its chapters" ffprobe -v error -show_entries chapter_tags=title -of csv=p=0 "$work/build/qemu-video.mp4"
 	check 0 "sound in 4.0" "film/heard.sh, on what the guest played" film/heard.sh --min-seconds 3.5 "$work/build/qemu-test/audio.wav"
 }
+cables() {
+	notes
+	check 0 "guest 2: sound from" "two guests wired to each other, filmed with their sound" in_repository qemu-video-peers \
+		QEMU_AUDIO=cables PEERS_TEST_SCRIPT=test/call.sh TEST_DEPS=alsa "TEST_FILES=$work/440.wav $work/660.wav" QEMU_RAM=160 \
+		QEMU_VIDEO_START="== guest 1 calls" QEMU_VIDEO_END="== the end"
+	video=$work/build/qemu-peers-video.mp4
+	ffmpeg -v error -y -i "$video" "$work/film.wav" < /dev/null
+	check 0 "right .* 660 Hz" "guest 1 on the left, guest 2 on the right" probes/sound/tones.py hear "$work/film.wav" 440 660 1.5
+	check 0 "^0.0*,guest 1 calls" "the first chapter is the one asked for" ffprobe -v error \
+		-show_entries chapter=start_time:chapter_tags=title -of csv=p=0 "$video"
+	check 0 "mono .* 440 Hz" "guest 2 recorded guest 1" probes/sound/tones.py hear "$work/build/qemu-peers/peer-2/artifacts/heard.wav" 440 0 1.5
+	check 0 "mono .* 660 Hz" "guest 1 recorded guest 2" probes/sound/tones.py hear "$work/build/qemu-peers/peer-1/artifacts/heard.wav" 660 0 1.5
+	check 125 "not 3" "three guests can't be wired" boot/peers.sh 3 "$work/three" -c -m 486 none none none
+}
 
-[ $# -gt 0 ] || set -- settings test console peers film sound
+[ $# -gt 0 ] || set -- settings test console peers film sound cables
 for part; do
 	case $part in
 	test) test_ ;;
-	settings | console | peers | film | sound) $part ;;
+	settings | console | peers | film | sound | cables) $part ;;
 	*) echo "extensions.sh: no part $part" >&2; exit 1 ;;
 	esac
 done
