@@ -6,15 +6,9 @@
 
 set -u
 here=$(dirname "$0")
-waited=0
-until amixer -D hw:0 info > /dev/null 2>&1; do
-  [ "$waited" -lt 30 ] || { echo "no sound card after 30 s"; exit 1; }
-  sleep 1
-  waited=$((waited + 1))
-done
-for control in Master PCM; do
-  amixer -q -D hw:0 sset "$control" 100% unmute || exit 1
-done
+# shellcheck source=/dev/null
+. /mnt/sda/tcz-sound.sh
+tcz_sound_ready || exit 1
 
 echo "== silence"
 sleep 3

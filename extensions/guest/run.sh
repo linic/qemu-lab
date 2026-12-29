@@ -15,6 +15,7 @@
 #   /mnt/sda/tcz-keys.sh     keys typed from outside, pictures of the screen
 #   /mnt/sda/tcz-peers.sh    for a test on several guests: addresses, meeting
 #                            points
+#   /mnt/sda/tcz-sound.sh    for a test that plays or records: the mixer
 #   /mnt/sda/keys.tsv        X's and QEMU's names for keys, for xkeys
 #   /mnt/sda/artifacts/      files the test leaves for you
 #

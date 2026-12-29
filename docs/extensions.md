@@ -118,12 +118,18 @@ What it plays goes to `audio.wav` in the results:
 `heard.sh` says how long the sound is, how much of it isn't silent, and
 fails on silence. docs/film.md puts it in a film.
 
-Three things about Tiny Core's ALSA:
+A test that records needs `-c` instead of `-p`. In the test:
+
+    . /mnt/sda/tcz-sound.sh
+    tcz_sound_ready || exit 1             # waits for the card, turns it up
+    aplay -q -D "$TCZ_SOUND" note.wav
+
+docs/sound.md says why, and how to wire two guests to each other.
+
+Two things about Tiny Core's ALSA:
 
 - `alsa.tcz` alone can't open ALSA's `default` device. Play on
-  `plughw:0,0`, or load `alsa-config` too.
-- The card is listed in `/proc/asound/cards` a moment before ALSA can open
-  it. Before setting the mixer, wait until `amixer -D hw:0 info` succeeds.
+  `plughw:0,0`, which is `$TCZ_SOUND`, or load `alsa-config` too.
 - `alsaloop` needs `libsamplerate.tcz`, which `alsa.tcz`'s `.dep` doesn't
   bring.
 

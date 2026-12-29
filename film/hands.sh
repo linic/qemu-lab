@@ -86,12 +86,14 @@ wait_for() {
 #
 # console_says TEXT: the serial console has shown TEXT.
 console_says() { grep -qF -e "$1" "$LAB_RUN/serial.log" 2> /dev/null; }
-# sound_plays: the guest is playing. QEMU writes into the sound's file only
-# while the guest's card runs, so the file grows.
+# sound_plays: the guest is playing. The sound's file grows only while the
+# guest's card runs; with cables (boot/qemu.sh -c), only while something can
+# be heard.
 # sound_stops: it hasn't played for 5 seconds. A shorter silence can be in
 # the middle of a piece: the card of a guest that is too slow runs dry, and
 # stops until there is enough sound again.
-# Both need a sound card: film/film.sh gives one, and boot/qemu.sh -p.
+# Both need a sound card: film/film.sh gives one, and boot/qemu.sh -p or
+# -c.
 sound_plays() {
 	before=$(sound_size)
 	sleep 0.3

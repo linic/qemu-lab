@@ -58,7 +58,7 @@ With `-d DIR` you keep the results. The folder is always laid out like this:
 | `serial.log` | the serial console: the whole boot. `tail -f` follows it |
 | `artifacts/` | the files that the probe left in `$LAB_ARTIFACTS` |
 | `screen.png` | the screen, if the time ran out |
-| `audio.wav` | what the guest played, with a sound card (`-p`) |
+| `audio.wav` | what the guest played, with a sound card (`-p` or `-c`) |
 | `film/` | the pictures, if it was filmed |
 
 ## What a probe finds in the guest

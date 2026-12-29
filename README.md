@@ -49,18 +49,19 @@ And this is a shell in Tiny Core, in your terminal:
 | have `make qemu-test` in a repository that makes extensions, or `make boot` in one that makes a core.gz | [in-a-repository.md](docs/in-a-repository.md) |
 | type, click and take pictures in a test | [keys.md](docs/keys.md) |
 | film a program, with its sound | [film.md](docs/film.md) |
+| test a program that records, or two that talk through their sound cards | [sound.md](docs/sound.md) |
 | test several computers on one network, a download, an NFS share | [network.md](docs/network.md) |
 
 ## What's here
 
 | Folder | What |
 |---|---|
-| `boot/` | `qemu.sh` boots one guest and runs a probe in it; `peers.sh` boots several on one network |
+| `boot/` | `qemu.sh` boots one guest and runs a probe in it; `peers.sh` boots several on one network; `cables.sh` joins their sound cards |
 | `machines/` | the emulated computers: processor, RAM, cards |
 | `tinycore/` | Tiny Core's files: the system, and extensions with all they depend on |
 | `extensions/` | a test for extensions: load them, check their libraries, run a script |
 | `keys/` | names of keys, and xkeys, which types and clicks in a window of X |
-| `film/` | a film of a guest, with its sound; typing and moving the mouse from outside |
+| `film/` | a film of one guest or several, with their sound; typing and moving the mouse from outside |
 | `probes/` | the questions, ready to ask |
 | `hardware/` | hardware that QEMU lacks: the ThinkPad 560Z's sound chip |
 | `extensions.mk`, `core.mk` | make targets for other repositories |

@@ -8,14 +8,8 @@
 # on the guest's own clock.
 # shellcheck disable=SC1091 # a path of the guest
 tce-load -i "$LAB/ext/alsa.tcz" || exit 1
-sudo modprobe snd-intel8x0 2> /dev/null
-waited=0
-until amixer -D hw:0 info > /dev/null 2>&1; do
-	[ "$waited" -lt 30 ] || { echo "no sound card after 30 s"; exit 1; }
-	sleep 1
-	waited=$((waited + 1))
-done
-for control in Master PCM; do amixer -q -D hw:0 sset "$control" 100% unmute; done
+. "$LAB/tcz-sound.sh"
+tcz_sound_ready || exit 1
 
 # The card's own word on whether it plays. A kernel built without
 # CONFIG_SND_VERBOSE_PROCFS (tcl-core-560z's) has no such file: there, a

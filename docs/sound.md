@@ -50,18 +50,63 @@ sets a rate, and gets interrupts. A 560Z has the last word.
 
 QEMU can't record from this card. For recording, use the AC97.
 
-## Two guests, wired together
+## A guest that records
 
-`probes/sound/pair.sh` gives each guest an AC97, and joins one's output to
-the other's input through a PulseAudio started for the test. One plays, the
-other records, and the recording is measured. That is how to test a program
-that talks through sound cards.
+QEMU's `wav` output has no input at all. A guest that records from it waits
+forever, or gets an error. So `boot/qemu.sh -c` gives the guest a card joined by
+cables, through a PulseAudio started for the test (`boot/cables.sh`). It
+knows nothing of this computer's sound cards.
 
-Four things that cost time to find:
+- **A guest alone hears itself.** That tests a program that records: play a
+  known file, record it, compare.
+- **Each of two guests hears the other**, and not itself: `boot/peers.sh 2
+  OUT_DIR -c ...`. That is how to test a program that talks through sound
+  cards. `probes/sound/pair.sh` is the smallest example.
 
-- **QEMU's `wav` output has no input.** A guest that records from it waits
-  forever.
+In a repository's Makefile, it's `QEMU_AUDIO = cables`, or
+`QEMU_PEERS_AUDIO = cables` when only the test with several guests needs it.
+
+What each guest played is in its results, in `audio.wav`, as with `-p`:
+silences are left out there too. `film/heard.sh --silent` succeeds only on
+silence, for a guest that mustn't play or mustn't hear.
+
+A cable carries every sample as it was. It has no noise, no echo and no
+room, so it says nothing about a microphone or a telephone.
+
+## The mixer
+
+`extensions/guest/tcz-sound.sh` is on the disk of every test of an
+extension:
+
+    . /mnt/sda/tcz-sound.sh
+    tcz_sound_ready || exit 1
+    aplay -q -D "$TCZ_SOUND" /mnt/sda/test/tone.wav
+
+`tcz_sound_ready` waits for the card and turns it up, to play and to record.
+It takes care of four things that cost time to find:
+
 - **Tiny Core starts with the card muted.**
-- **Capture has to be at 100%.** QEMU takes the capture level for a volume,
+- **The card is listed before it can be opened.** The function waits until
+  `amixer` gets an answer.
+- **Capture has to be at 100 %.** QEMU takes the capture level for a volume,
   and what the driver calls 0 dB records silence.
 - **The recording source is ignored.** Mic and Line give the same sound.
+
+It sets PCM to 100 % too, where `amixer` says "+12 dB". A real AC97 makes
+the sound louder there, and distorts a loud program. QEMU's doesn't: 100 % is
+the sound as it is, and everything under it is quieter. A tone with a peak of
+32,000 came out like this:
+
+| PCM | `amixer` says | Peak in `audio.wav` |
+|---|---|---|
+| 100 % | +12 dB | 31,998 |
+| 74 % | 0 dB | 23,842 |
+| 52 % | -10.5 dB | 16,564 |
+
+So on a real computer, set PCM to 0 dB (`amixer sset PCM 0dB`).
+
+One more, which no mixer helps with: **a recorder can outlive the program
+that started it.** `arecord | program` ends when it writes to a program that
+is gone, so not before some sound comes. While it waits, it has the card,
+and the next recording fails with "Device or resource busy". `pkill arecord`
+in the test frees it.

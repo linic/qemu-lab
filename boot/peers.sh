@@ -16,7 +16,10 @@
 #   OUT_DIR/peer-N/ (boot/qemu.sh -d says what), with all that it printed in
 #   log.txt.
 # From the environment: GUEST_OPTIONS_1, GUEST_OPTIONS_2...: more QEMU
-# options for that guest alone (its own sound card...).
+# options for that guest alone (another disk, a card that only it has).
+#
+# With -c among the arguments, the sound cards of two guests are wired to
+# each other: what one plays, the other can record (boot/cables.sh).
 #
 # A probe can wait for the others: extensions/guest/tcz-peers.sh. The
 # meeting points are files in a folder that the guests' boot/requests.sh
@@ -36,12 +39,23 @@ esac
 random() { od -A n -t u2 -N 2 /dev/urandom | tr -d ' '; }
 group=239.255.$(($(random) % 256)).$(($(random) % 254 + 1)):$(($(random) % 40000 + 20000))
 
+wired=no
+for argument; do [ "$argument" != -c ] || wired=yes; done
+if [ "$wired" = yes ] && [ "$count" != 2 ]; then
+	echo "peers.sh: -c wires two guests' sound cards to each other, not $count" >&2
+	exit 125
+fi
+
 LAB_MEET=$(mktemp -d) LAB_PEERS=$count
 export LAB_MEET LAB_PEERS
-pids=''
+pids='' cables_pid=''
 # shellcheck disable=SC2086 # one argument for each process
 trap 'kill $pids 2> /dev/null; exit 130' INT TERM
-trap 'rm -rf "${LAB_MEET:?}"' EXIT
+trap '[ -z "$cables_pid" ] || kill "$cables_pid" 2> /dev/null; rm -rf "${LAB_MEET:?}"' EXIT
+if [ "$wired" = yes ]; then
+	. "$lab/boot/cables.sh"
+	cables_start 2 "$LAB_MEET" || exit 125
+fi
 echo "peers.sh: $count guests on $group; to follow one: tail -f $out/peer-1/serial.log"
 
 peer=1

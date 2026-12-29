@@ -52,6 +52,7 @@ esac
 "$lab/tinycore/extensions.sh" -b -k "$kernel" ${TCZ_DIR:+-l "$TCZ_DIR"} "$work/probe/ext" alsa
 for rate in "$@"; do python3 "$lab/probes/sound/tones.py" make "$work/probe/tone-$rate.wav" "$rate"; done
 cp "$lab/probes/sound/play.guest.sh" "$work/probe/run.sh"
+cp "$lab/extensions/guest/tcz-sound.sh" "$work/probe/"
 
 status=0
 CARD=$device "$lab/boot/qemu.sh" -m "$machine" -d "$out" -p \

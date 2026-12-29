@@ -27,7 +27,8 @@
 #   make qemu-boot BOOT=NAME  one more boot like qemu-test-alone's, with
 #                         other settings; nothing else is made or booted
 #   make qemu-video       film qemu-test, with its sound
-#   make qemu-video-peers film qemu-test-peers, the screens side by side
+#   make qemu-video-peers film qemu-test-peers, the screens side by side,
+#                         with their sound if they have a card
 #   make qemu-shell       a shell in Tiny Core, with the same disk
 #
 # Every setting below can be given before the include or on make's command
@@ -91,10 +92,17 @@ QEMU_TIMEOUT   ?= 900
 # none, or user: the internet, through this computer.
 QEMU_NETWORK   ?= none
 # More boot codes (vga=788: an 800x600 framebuffer), more options for QEMU.
+# For guest 2 alone, of several: export GUEST_OPTIONS_2 = -device ...
 QEMU_BOOTCODES ?=
 QEMU_EXTRA     ?=
-# wav: a sound card, and what the guest plays in QEMU_AUDIO_WAV.
-QEMU_AUDIO     ?=
+# A sound card, and what the guest plays in QEMU_AUDIO_WAV:
+#   wav     the guest can only play
+#   cables  it can also record. Alone, it hears itself; each of two guests
+#           hears the other. Needs pulseaudio and pulseaudio-utils
+# QEMU_PEERS_AUDIO is for several guests, if they need another one. What each
+# plays is then in $(QEMU_PEERS_DIR)/peer-N/audio.wav.
+QEMU_AUDIO       ?=
+QEMU_PEERS_AUDIO ?= $(QEMU_AUDIO)
 QEMU_AUDIO_WAV  = $(QEMU_BUILD_DIR)/qemu-test/audio.wav
 # $(QEMU_HEARD) --min-seconds 5 $(QEMU_AUDIO_WAV): was something played?
 QEMU_HEARD      = $(QEMU_LAB)/film/heard.sh
@@ -119,7 +127,7 @@ QEMU_VIDEO_END    ?=
 # WIDTHxHEIGHT[+X+Y]: a part of the screen.
 QEMU_VIDEO_CROP   ?=
 # How many sounds there should be, with silence between them. A guest that
-# is too slow cuts one in pieces, and make then says so.
+# is too slow cuts one in pieces, and make then says so. For qemu-video.
 QEMU_VIDEO_SOUNDS ?=
 
 # ---------------------------------------------------------------
@@ -141,9 +149,8 @@ QEMU_PEERS_DIR  = $(QEMU_BUILD_DIR)/qemu-peers
 ifeq ($(filter yes no,$(TEST_LOAD)),)
 $(error TEST_LOAD is yes or no, not "$(TEST_LOAD)")
 endif
-ifneq ($(filter-out wav,$(QEMU_AUDIO)),)
-$(error QEMU_AUDIO is "wav" or empty, not "$(QEMU_AUDIO)")
-endif
+qemu_unknown = $(filter-out wav cables,$(QEMU_AUDIO) $(QEMU_PEERS_AUDIO))
+$(if $(qemu_unknown),$(error QEMU_AUDIO and QEMU_PEERS_AUDIO are wav, cables or empty, not "$(qemu_unknown)"))
 qemu_unknown = $(filter-out $(QEMU_EXTENSIONS),$(TEST_ALONE) $(BOOT))
 $(if $(qemu_unknown),$(error TEST_ALONE and BOOT take names of QEMU_EXTENSIONS, and "$(qemu_unknown)" isn't one))
 
@@ -159,6 +166,8 @@ qemu_computer = $(if $(QEMU_CPU),CPU=$(QEMU_CPU)) $(if $(QEMU_RAM),RAM=$(QEMU_RA
 # own network.
 qemu_boots = -m $(QEMU_MACHINE) $(if $(QEMU_BOOTCODES),-a '$(QEMU_BOOTCODES)') $(if $(QEMU_EXTRA),-x '$(QEMU_EXTRA)') \
   $(QEMU_TINYCORE)/vmlinuz $(QEMU_TINYCORE)/core.gz
+# $(call qemu_card,AUDIO): boot/qemu.sh's option for that sound card.
+qemu_card = $(if $(filter wav,$(1)),-p)$(if $(filter cables,$(1)),-c)
 qemu_film = FPS='$(QEMU_VIDEO_FPS)' FROM='$(QEMU_VIDEO_START)' TO='$(QEMU_VIDEO_END)' CROP='$(QEMU_VIDEO_CROP)'
 
 .PHONY: qemu-tinycore qemu-disk qemu-test qemu-test-alone qemu-test-peers qemu-boot qemu-video qemu-video-peers qemu-shell test
@@ -175,7 +184,7 @@ qemu-disk: $(QEMU_NEEDS) $(TEST_FILES) qemu-tinycore
 	$(call qemu_probe,$(QEMU_DISK),$(TEST_SCRIPT),$(QEMU_EXTENSIONS))
 
 qemu-test: qemu-disk ## Boot Tiny Core in QEMU, load the extensions, run TEST_SCRIPT
-	$(qemu_computer) $(QEMU_LAB)/boot/qemu.sh -d $(QEMU_RESULTS) -n $(QEMU_NETWORK) $(if $(QEMU_AUDIO),-p) $(qemu_boots) $(QEMU_DISK)
+	$(qemu_computer) $(QEMU_LAB)/boot/qemu.sh -d $(QEMU_RESULTS) -n $(QEMU_NETWORK) $(call qemu_card,$(QEMU_AUDIO)) $(qemu_boots) $(QEMU_DISK)
 
 # $(call qemu_alone,NAMES,DIR): a boot for each, with a disk of its own,
 # which holds that extension and what its .dep brings. The others are found
@@ -184,7 +193,7 @@ define qemu_alone
 	@set -e; for name in $(1); do \
 	  echo "== $$name alone, in $(2)/$$name"; \
 	  $(call qemu_probe,$(2)/$$name/disk,$(TEST_SCRIPT),$$name,TCZ_ALONE='$$name'); \
-	  $(qemu_computer) $(QEMU_LAB)/boot/qemu.sh -d $(2)/$$name -n $(QEMU_NETWORK) $(if $(QEMU_AUDIO),-p) $(qemu_boots) $(2)/$$name/disk; \
+	  $(qemu_computer) $(QEMU_LAB)/boot/qemu.sh -d $(2)/$$name -n $(QEMU_NETWORK) $(call qemu_card,$(QEMU_AUDIO)) $(qemu_boots) $(2)/$$name/disk; \
 	done
 endef
 
@@ -203,7 +212,7 @@ qemu-peers-disk: $(QEMU_NEEDS) $(TEST_FILES) qemu-tinycore
 .PHONY: qemu-peers-disk
 
 qemu-test-peers: qemu-peers-disk ## Boot QEMU_PEERS guests on one network, each running PEERS_TEST_SCRIPT
-	$(qemu_computer) $(QEMU_LAB)/boot/peers.sh $(QEMU_PEERS) $(QEMU_PEERS_DIR) $(if $(QEMU_AUDIO),-p) $(qemu_boots) $(QEMU_BUILD_DIR)/qemu-peers-disk
+	$(qemu_computer) $(QEMU_LAB)/boot/peers.sh $(QEMU_PEERS) $(QEMU_PEERS_DIR) $(call qemu_card,$(QEMU_PEERS_AUDIO)) $(qemu_boots) $(QEMU_BUILD_DIR)/qemu-peers-disk
 
 test: qemu-test qemu-test-alone $(if $(strip $(PEERS_TEST_SCRIPT)),qemu-test-peers) ## Every test in QEMU
 
@@ -211,11 +220,11 @@ test: qemu-test qemu-test-alone $(if $(strip $(PEERS_TEST_SCRIPT)),qemu-test-pee
 # test fails: that's when one wants to see it.
 qemu-video: qemu-disk ## Film the test, with its sound: QEMU_VIDEO
 	$(qemu_computer) $(qemu_film) SOUNDS='$(QEMU_VIDEO_SOUNDS)' KEEP=$(QEMU_RESULTS) \
-	  $(QEMU_LAB)/film/film.sh $(QEMU_VIDEO) -n $(QEMU_NETWORK) $(qemu_boots) $(QEMU_DISK)
+	  $(QEMU_LAB)/film/film.sh $(QEMU_VIDEO) $(call qemu_card,$(QEMU_AUDIO)) -n $(QEMU_NETWORK) $(qemu_boots) $(QEMU_DISK)
 
 qemu-video-peers: qemu-peers-disk ## Film the test with several guests, side by side: QEMU_PEERS_VIDEO
 	$(qemu_computer) $(qemu_film) PEERS=$(QEMU_PEERS) KEEP=$(QEMU_PEERS_DIR) \
-	  $(QEMU_LAB)/film/film.sh $(QEMU_PEERS_VIDEO) $(qemu_boots) $(QEMU_BUILD_DIR)/qemu-peers-disk
+	  $(QEMU_LAB)/film/film.sh $(QEMU_PEERS_VIDEO) $(call qemu_card,$(QEMU_PEERS_AUDIO)) $(qemu_boots) $(QEMU_BUILD_DIR)/qemu-peers-disk
 
 qemu-shell: qemu-disk ## A shell in Tiny Core, with the test's disk
 	$(qemu_computer) $(QEMU_LAB)/boot/qemu.sh -i -n $(QEMU_NETWORK) $(qemu_boots) $(QEMU_DISK)

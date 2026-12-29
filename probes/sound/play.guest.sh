@@ -6,23 +6,10 @@
 # each tone. See card.sh.
 # shellcheck disable=SC1091 # a path of the guest
 tce-load -i "$LAB/ext/alsa.tcz" || exit 1
-# Kernels with the driver built in have no such module.
-sudo modprobe snd-intel8x0 2> /dev/null
-
-# The card's file can be there before the driver is ready to answer.
-waited=0
-until amixer -D hw:0 info > /dev/null 2>&1; do
-	[ "$waited" -lt 30 ] || { echo "no sound card after 30 s"; cat /proc/asound/cards; exit 1; }
-	sleep 1
-	waited=$((waited + 1))
-done
+. "$LAB/tcz-sound.sh"
+tcz_sound_ready || { cat /proc/asound/cards; exit 1; }
 echo "== the card"
 cat /proc/asound/cards /proc/asound/pcm
-
-# Drivers start a card muted. Not every card has every control.
-for control in Master PCM "Master Digital"; do
-	amixer -q -D hw:0 sset "$control" 100% unmute 2> /dev/null
-done
 
 failed=0
 for tone in "$LAB"/tone-*.wav; do

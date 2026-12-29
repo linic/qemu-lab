@@ -38,7 +38,7 @@ it first.
 | `make qemu-test-peers` | several guests on one network, each running `PEERS_TEST_SCRIPT` |
 | `make test` | these three, as far as they're set |
 | `make qemu-video` | film the test, with its sound, to `build/qemu-video.mp4` |
-| `make qemu-video-peers` | film several guests, side by side |
+| `make qemu-video-peers` | film several guests, side by side, with their sound if they have a card |
 | `make qemu-boot BOOT=foo` | one more boot with other settings |
 | `make qemu-shell` | a shell in Tiny Core, with the same disk |
 
@@ -51,6 +51,8 @@ docs/extensions.md says what happens in the guest and how to write
 | `TEST_FILES` | more files for the test, each with a rule that makes it |
 | `TEST_XKEYS = yes` | xkeys beside the script (docs/keys.md) |
 | `QEMU_AUDIO = wav` | a sound card. What it played is in `$(QEMU_AUDIO_WAV)` |
+| `QEMU_AUDIO = cables` | one that also records: a guest alone hears itself, two hear each other (docs/sound.md) |
+| `QEMU_PEERS_AUDIO` | the same for several guests, when it's another one |
 | `QEMU_BOOTCODES`, `QEMU_EXTRA` | more boot codes (`vga=788`), more options for QEMU |
 | `QEMU_LOCAL_DIRS` | folders with extensions of yours that Tiny Core doesn't have |
 

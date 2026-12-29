@@ -18,7 +18,7 @@ lab=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/probe"
-cp "$lab/film/example/run.sh" "$work/probe/"
+cp "$lab/film/example/run.sh" "$lab/extensions/guest/tcz-sound.sh" "$work/probe/"
 "$lab/tinycore/extensions.sh" -b -k "$kernel" ${TCZ_DIR:+-l "$TCZ_DIR"} "$work/probe/ext" alsa
 # Two sample rates: QEMU turns both into the 44,100 of its file.
 python3 "$lab/probes/sound/tones.py" make "$work/probe/note-1.wav" 44100 1.5

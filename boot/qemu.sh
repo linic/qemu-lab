@@ -40,6 +40,10 @@
 #   -p           plug in a sound card. What the guest plays goes to
 #                DIR/audio.wav (give -d too). CARD, from the environment, is
 #                QEMU's options for another card (-device AC97,audiodev=lab)
+#   -c           plug in a sound card that can also record, joined by cables
+#                (boot/cables.sh): a guest alone hears what it plays itself,
+#                and each of two guests hears the other. DIR/audio.wav holds
+#                what the guest played, as with -p
 #   -n NETWORK   "none" (the default); "user": QEMU's NAT, where the host
 #                is 10.0.2.2; "user,OPTIONS": the same with more -nic
 #                options (guestfwd=...); "dhcp": the same as "user", but
@@ -78,14 +82,15 @@ die() { say "$*" >&2; exit 125; }
 usage() { sed -n 's/^# \(usage: .*\)/\1/p; s/^#        \(boot.*\)/       \1/p' "$0" >&2; exit 125; }
 
 machine='' start=tc answer=disk network=none medium='' words='' options='' out='' beside='' sound=no
-while getopts m:s:io:d:pn:b:a:x:w: option; do
+while getopts m:s:io:d:pcn:b:a:x:w: option; do
 	case $option in
 	m) machine=$OPTARG ;;
 	s) start=$OPTARG ;;
 	i) start=interactive ;;
 	o) answer=$OPTARG ;;
 	d) out=$OPTARG ;;
-	p) sound=yes ;;
+	p) sound=wav ;;
+	c) sound=cables ;;
 	n) network=$OPTARG ;;
 	b) medium=$OPTARG ;;
 	a) words="$words $OPTARG" ;;
@@ -108,7 +113,7 @@ fi
 [ "$start" = interactive ] || [ -f "$probe/run.sh" ] || die "no run.sh in $probe"
 [ -z "$probe" ] || [ -d "$probe" ] || die "no folder $probe"
 case $answer in disk | raw) ;; *) die "-o is disk or raw, not $answer" ;; esac
-[ "$sound" = no ] || [ -n "$out" ] || die "-p needs -d DIR: the sound goes to DIR/audio.wav"
+[ "$sound" = no ] || [ -n "$out" ] || die "-p and -c need -d DIR: the sound goes to DIR/audio.wav"
 case " $words " in
 *" console="*) die "-a can't change console=: the lab reads the serial console" ;;
 esac
@@ -127,10 +132,10 @@ fi
 command -v "$QEMU" > /dev/null || die "no $QEMU: apt-get install qemu-system-x86"
 
 work=$(mktemp -d)
-qemu_pid='' beside_pids='' reader_pid=''
+qemu_pid='' beside_pids='' reader_pid='' cables_pid='' recorder_pid=''
 # shellcheck disable=SC2317,SC2329 # called by the trap
 clean_up() {
-	for pid in $qemu_pid $reader_pid; do kill "$pid" 2> /dev/null || true; done
+	for pid in $qemu_pid $reader_pid $recorder_pid $cables_pid; do kill "$pid" 2> /dev/null || true; done
 	for pid in $beside_pids; do kill -- "-$pid" 2> /dev/null || true; done
 	rm -rf "$work"
 }
@@ -189,9 +194,29 @@ esac
 # Tiny Core needn't look for a DHCP server, which isn't always there.
 case $network in none | dhcp) ;; *) words="nodhcp $words" ;; esac
 
-if [ "$sound" = yes ]; then
+audio="wav,id=lab,path=$out/audio.wav"
+if [ "$sound" = cables ]; then
+	. "$lab/boot/cables.sh"
+	"$QEMU" -audiodev help | grep -qx pa || die "this QEMU has no PulseAudio in it (\"$QEMU -audiodev help\" lists no pa)"
+	# boot/peers.sh has started the cables of two guests, and set
+	# LAB_CABLES.
+	mine=${peer:-1} other=1
+	if [ -z "${LAB_CABLES:-}" ]; then
+		cables_start 1 "$work" || exit 125
+	elif [ "$mine" = 1 ]; then
+		other=2
+	fi
+	audio=$(cables_audio "$mine" "$other")
+	"$lab/boot/cables.py" "guest_$mine" "$out/audio.wav" &
+	recorder_pid=$!
+	until [ -s "$out/audio.wav" ]; do
+		kill -0 "$recorder_pid" 2> /dev/null || die "nothing records the cable"
+		sleep 0.1
+	done
+fi
+if [ "$sound" != no ]; then
 	# shellcheck disable=SC2086 # $CARD is several words on purpose
-	set -- "$@" -audiodev "wav,id=lab,path=$out/audio.wav" ${CARD:--device AC97,audiodev=lab}
+	set -- "$@" -audiodev "$audio" ${CARD:--device AC97,audiodev=lab}
 fi
 
 if [ -n "$medium" ]; then
@@ -289,6 +314,11 @@ wait "$qemu_pid" || status=$?
 qemu_pid=''
 kill "$reader_pid" 2> /dev/null || true
 reader_pid=''
+if [ -n "$recorder_pid" ]; then
+	kill "$recorder_pid" 2> /dev/null || true
+	wait "$recorder_pid" || true
+	recorder_pid=''
+fi
 
 # The commands beside it have 10 s to notice and finish. requests.sh waits
 # for a guest that won't speak any more.
