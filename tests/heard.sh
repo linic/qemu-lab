@@ -123,6 +123,12 @@ else
   result "and is read as 8-bit mono" 1
 fi
 
+passes "--silent, on silence" 'sound in 0.00 s' --silent "$work/silence.wav"
+fails "--silent, on half a second of a tone" 'not silent' --silent "$work/half.wav"
+header 2 44100 16 0 > "$work/never.wav"
+passes "--silent, for a card that never played" '0.00 s' --silent "$work/never.wav"
+fails "which has no sound either" 'silent' "$work/never.wav"
+
 printf 'not a wav file at all' > "$work/text.wav"
 fails "a file that isn't a WAV" 'not a RIFF WAVE file' "$work/text.wav"
 fails "a missing file" 'no such file' "$work/missing.wav"

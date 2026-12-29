@@ -7,12 +7,13 @@
 # (boot/qemu.sh -p), whose folder then has an audio.wav. film/film.sh says
 # more about a film: when each sound starts, and if a slow guest cut it.
 #
-# usage: film/heard.sh [--min-seconds S] [--threshold N] FILE
+# usage: film/heard.sh [--min-seconds S | --silent] [--threshold N] FILE
 #
 # It looks at 10 ms at a time: they sound when one of their samples, in any
 # channel, is further from 0 than N. That's 256 of 32768 by default, about
 # -42 dB; samples of 8 bits are scaled to 16. The exit status is 1 if less
-# than S seconds sound (by default: nothing at all).
+# than S seconds sound (by default: nothing at all). With --silent, it is 1 if
+# anything sounds: for a guest that mustn't play, or that mustn't hear.
 #
 # QEMU writes the sizes in the file's header when it stops. If it was killed
 # they're 0, and the data is taken to go on to the end of the file.
@@ -21,9 +22,10 @@
 
 set -eu
 die() { echo "heard.sh: $*" >&2; exit 1; }
-usage="usage: film/heard.sh [--min-seconds S] [--threshold N] FILE"
+usage="usage: film/heard.sh [--min-seconds S | --silent] [--threshold N] FILE"
 min_seconds=0
 threshold=256
+silent=no
 while [ $# -gt 1 ]; do
   case $1 in
     --min-seconds)
@@ -34,6 +36,9 @@ while [ $# -gt 1 ]; do
       printf '%s\n' "$2" | grep -qE '^[0-9]+$' || die "--threshold '$2': a whole number, 0 to 32767."
       threshold=$2
       shift 2 ;;
+    --silent)
+      silent=yes
+      shift ;;
     *) die "$usage" ;;
   esac
 done
@@ -91,7 +96,7 @@ else
 fi
 tail -c +"$((offset + 1))" "$file" | head -c "$data_size" | od -An -v -t "$od_type" | awk \
   -v channels="$channels" -v rate="$rate" -v bits="$bits" -v threshold="$threshold" \
-  -v min_seconds="$min_seconds" -v name="$file" '
+  -v min_seconds="$min_seconds" -v silent="$silent" -v name="$file" '
   BEGIN { window = int(rate / 100) * channels; if (window < 1) window = 1 }
   {
     for (i = 1; i <= NF; i++) {
@@ -108,6 +113,10 @@ tail -c +"$((offset + 1))" "$file" | head -c "$data_size" | od -An -v -t "$od_ty
     seconds = count / channels / rate
     printf "%s: %.2f s, %d Hz, %d channel(s), %d-bit; sound in %.2f s of it (10 ms windows above %d); peak %d (%.0f%% of full scale)\n", \
       name, seconds, rate, channels, bits, sounding / 100, threshold, peak, peak * 100 / 32768
+    if (silent == "yes") {
+      if (sounding == 0) exit 0
+      print name ": not silent." > "/dev/stderr"; exit 1
+    }
     if (sounding == 0) { print name ": silent." > "/dev/stderr"; exit 1 }
     if (sounding / 100 < min_seconds) { printf "%s: less than %s s of sound.\n", name, min_seconds > "/dev/stderr"; exit 1 }
   }'
