@@ -1,0 +1,12 @@
+# shellcheck shell=sh disable=SC2034 # read by boot/qemu.sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-FileCopyrightText: linic <linic@hotmail.ca>
+#
+# The oldest processor that Tiny Core's x86 extensions are for.
+: "${QEMU:=qemu-system-i386}"
+: "${CPU:=486}"
+: "${RAM:=128}"
+: "${DISK:=ide}"
+: "${NET_CARD:=e1000}"
+: "${WORDS:=}"
+: "${TIMEOUT:=300}"

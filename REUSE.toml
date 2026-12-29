@@ -1,0 +1,14 @@
+version = 1
+
+# What can't hold a header comment without showing it.
+[[annotations]]
+path = ["README.md", "**/*.md"]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+SPDX-FileCopyrightText = "linic <linic@hotmail.ca>"
+
+# A patch has the licence of the file it changes: QEMU's
+# hw/audio/cs4231a.c.
+[[annotations]]
+path = "hardware/cs4237b/qemu-8.2.2-cs4237b.patch"
+SPDX-License-Identifier = "MIT"
+SPDX-FileCopyrightText = ["2006 Fabrice Bellard", "linic <linic@hotmail.ca>"]

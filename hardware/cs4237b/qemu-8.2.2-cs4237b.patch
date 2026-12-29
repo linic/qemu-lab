@@ -1,0 +1,108 @@
+--- a/hw/audio/cs4231a.c
++++ b/hw/audio/cs4231a.c
+@@ -83,6 +83,8 @@
+     int audio_free;
+     int transferred;
+     int aci_counter;
++    uint8_t xregs[32];   /* CS4237B extended registers X0..X31 */
++    int xaddr;           /* X register behind I23, or -1 */
+     SWVoiceOut *voice;
+     const int16_t *tab;
+ };
+@@ -224,6 +226,9 @@
+ {
+     CSState *s = CS4231A (dev);
+ 
++    memset(s->xregs, 0, sizeof(s->xregs));
++    s->xregs[25] = 0xe8;
++    s->xaddr = -1;
+     s->regs[Index_Address] = 0x40;
+     s->regs[Index_Data]    = 0x00;
+     s->regs[Status]        = 0x00;
+@@ -254,7 +259,7 @@
+     s->dregs[RESERVED]                        = 0x00;
+     s->dregs[Alternate_Feature_Enable_III]    = 0x00;
+     s->dregs[Alternate_Feature_Status]        = 0x00;
+-    s->dregs[Version_Chip_ID]                 = 0xa0;
++    s->dregs[Version_Chip_ID]                 = 0x03;
+     s->dregs[Mono_Input_And_Output_Control]   = 0xa0;
+     s->dregs[RESERVED_2]                      = 0x00;
+     s->dregs[Capture_Data_Format]             = 0x00;
+@@ -288,7 +293,14 @@
+         goto error;
+     }
+ 
++    if (s->xregs[13]) {     /* X13: the CS4236B family's DAC rate */
++        static const int codes[8] = { 0, 353, 529, 617, 1058, 1764, 2117, 2558 };
++        int x = s->xregs[13];
++        as.freq = x < 8 ? 16934400 / codes[x] : 1058400 / x;
++    }
+     as.nchannels = (val & (1 << 4)) ? 2 : 1;
++    fprintf(stderr, "cs4237b: voice %d Hz, %d channels, format %#x\n",
++            as.freq, as.nchannels, val);
+     as.endianness = 0;
+     s->tab = NULL;
+ 
+@@ -379,7 +391,7 @@
+         else
+             iaddr = s->regs[Index_Address] & 0x1f;
+ 
+-        ret = s->dregs[iaddr];
++        ret = (iaddr == 23 && s->xaddr >= 0) ? s->xregs[s->xaddr] : s->dregs[iaddr];
+         if (iaddr == Error_Status_And_Initialization) {
+             /* keep SEAL happy */
+             if (s->aci_counter) {
+@@ -413,6 +425,7 @@
+             s->aci_counter = conf.aci_counter;
+ 
+         s->regs[Index_Address] = val & ~(1 << 7);
++        s->xaddr = -1;
+         break;
+ 
+     case Index_Data:
+@@ -422,10 +435,26 @@
+             iaddr = s->regs[Index_Address] & 0x1f;
+ 
+         switch (iaddr) {
++        case Alternate_Feature_Enable_III:
++            if (s->xaddr >= 0) {
++                if (s->xaddr != 25) {
++                    fprintf(stderr, "cs4237b: X%d = %#x\n", s->xaddr, val);
++                    s->xregs[s->xaddr] = val;
++                }
++                if (s->xaddr == 13 && s->dma_running) {
++                    cs_reset_voices (s, s->dregs[FS_And_Playback_Data_Format]);
++                }
++            } else {
++                s->dregs[iaddr] = val;
++                if (val & 8) {
++                    s->xaddr = (val >> 4) | ((val & 4) << 2);
++                }
++            }
++            break;
+         case RESERVED:
+         case RESERVED_2:
+         case RESERVED_3:
+-            lwarn ("attempt to write %#x to reserved indirect register %d\n",
++            lwarn ("cs4237b attempt to write %#x to reserved indirect register %d\n",
+                    val, iaddr);
+             break;
+ 
+@@ -434,7 +463,7 @@
+                 cs_reset_voices (s, val);
+             }
+             else {
+-                if (s->dregs[Alternate_Feature_Status] & PMCE) {
++                if (s->dregs[Alternate_Feature_Enable_I] & PMCE) {
+                     val = (val & ~0x0f) | (s->dregs[iaddr] & 0x0f);
+                     cs_reset_voices (s, val);
+                 }
+@@ -499,8 +528,6 @@
+             break;
+ 
+         case Version_Chip_ID:
+-            lwarn ("write to Version_Chip_ID register %#x\n", val);
+-            s->dregs[iaddr] = val;
+             break;
+ 
+         default:

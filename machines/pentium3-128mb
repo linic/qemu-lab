@@ -1,0 +1,13 @@
+# shellcheck shell=sh disable=SC2034 # read by boot/qemu.sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-FileCopyrightText: linic <linic@hotmail.ca>
+#
+# Enough for the official Tiny Core 17, whose 14 MB core.gz needs about
+# 80 MB to unpack.
+: "${QEMU:=qemu-system-i386}"
+: "${CPU:=pentium3}"
+: "${RAM:=128}"
+: "${DISK:=ide}"
+: "${NET_CARD:=e1000}"
+: "${WORDS:=}"
+: "${TIMEOUT:=300}"

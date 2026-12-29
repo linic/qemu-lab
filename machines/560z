@@ -1,0 +1,14 @@
+# shellcheck shell=sh disable=SC2034 # read by boot/qemu.sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-FileCopyrightText: linic <linic@hotmail.ca>
+#
+# The ThinkPad 560Z: Pentium II, 64 MB. nozswap is for tcl-core-560z's
+# kernel, which has no zram: without it, Tiny Core's start-up waits for
+# /dev/zram0 forever.
+: "${QEMU:=qemu-system-i386}"
+: "${CPU:=pentium2}"
+: "${RAM:=64}"
+: "${DISK:=ide}"
+: "${NET_CARD:=e1000}"
+: "${WORDS:=nozswap}"
+: "${TIMEOUT:=300}"

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-FileCopyrightText: linic <linic@hotmail.ca>
+
+# Tiny Core's mirrors that speak HTTPS, in the order of its own
+# https-mirrors.tcz 1.1. Each has the whole tree: 17.x/x86/tcz/ and so on.
+https://distro.ibiblio.org/tinycorelinux
+https://ftp.nluug.nl/os/Linux/distr/pub/linux/distributions/tinycorelinux
+https://sunsite.icm.edu.pl/pub/Linux/sunsite.unc.edu/distributions/tinycorelinux
+https://sunsite2.icm.edu.pl/pub/Linux/sunsite.unc.edu/distributions/tinycorelinux
+https://mirror.cedia.org.ec/tinycorelinux
+https://mirrors.dotsrc.org/tinycorelinux
+https://mirrors.163.com/tinycorelinux

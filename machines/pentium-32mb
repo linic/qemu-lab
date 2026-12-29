@@ -1,0 +1,15 @@
+# shellcheck shell=sh disable=SC2034 # read by boot/qemu.sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-FileCopyrightText: linic <linic@hotmail.ca>
+#
+# A laptop of 1997 like the Toshiba 440CDX. QEMU's "pentium" has MMX,
+# like that laptop's. It also runs a few instructions that no Pentium has:
+# docs/cpu-models.md. The network card is a DEC 21143 (tulip), a chip of
+# those years.
+: "${QEMU:=qemu-system-i386}"
+: "${CPU:=pentium}"
+: "${RAM:=32}"
+: "${DISK:=ide}"
+: "${NET_CARD:=tulip}"
+: "${WORDS:=}"
+: "${TIMEOUT:=300}"
