@@ -108,6 +108,10 @@ chroot. They belong to the stories in docs/memory.md.
     make test-xkeys test-film test-sound test-nfs test-560z
                     # need more: see the Makefile
 
+`make check` and `make test` need more than booting a guest does:
+
+    sudo apt-get install shellcheck python3 ffmpeg qemu-user gcc xorriso isolinux syslinux-common file
+
 ## Licence
 
 GPL-2.0-or-later, except two files: `hardware/cs4237b/qemu-8.2.2-cs4237b.patch`
