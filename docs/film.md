@@ -111,6 +111,12 @@ the host, through QEMU's monitor:
 often reads `/proc/asound/card0/pcm0p/sub0/status` for it, and kernels built
 without `CONFIG_SND_VERBOSE_PROCFS`, like tcl-core-560z's, don't have that.
 
+One look can't tell the end of a piece. In a guest that is too slow, the
+card stops for a moment in the middle, and a film that ends there is cut
+short. So `sound_stops` waits for 5 seconds without sound. Inside a guest,
+do the same: look once a second, and count five looks in a row without
+`RUNNING`.
+
 The guest here needs a console on its serial port and a line `== ready` of
 its own. Lines that start with `== ` also become chapters.
 

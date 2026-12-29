@@ -44,6 +44,7 @@ join() {
 	tests/film-fake.py "$out/later" later
 	check 0 "" "two guests, side by side" film/join.py "$out/good" "$out/later" "$out/two.mp4"
 	check 0 "changes" "whose screens change together" tests/film-together.py "$out/two.mp4"
+	check 0 "waited for the rest" "sound_stops, past a short pause" tests/sound-stops.sh
 }
 guest() {
 	tinycore/download.sh cache/tinycore || exit 1
