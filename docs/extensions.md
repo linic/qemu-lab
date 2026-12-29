@@ -59,7 +59,9 @@ starts in that folder. It sees:
 | `TCZ_ALONE` | the extension that is tested without the others made with it |
 | `TCZ_PEER`, `TCZ_PEERS` | on several guests: this one's number, and how many |
 
-`-v "A=B"` adds a variable of your own.
+`-v "A=B"` adds a variable of your own, which the test sees like the others.
+Its name is in capitals and `_`. In a repository, it's
+`QEMU_VARIABLES = A=B`.
 
     #!/bin/sh
     # test/run.sh, for a command foo

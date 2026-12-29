@@ -38,15 +38,20 @@
 #                                   the others made with it
 #   TCZ_ARTIFACTS                   where to leave files
 #   TCZ_PEER, TCZ_PEERS             this guest's number, and how many
+#   any other                       that probe.sh was given with -v
 #
 # The disk belongs to root: write in /tmp, $HOME or $TCZ_ARTIFACTS.
 # busybox's sh: no bash.
 
 set -u
 cd "$LAB" || exit 1
-# Written by extensions/probe.sh, on the host.
+# Written by extensions/probe.sh, on the host. "set -a" exports what is set
+# until "set +a", so that the test also gets the variables of its own
+# (probe.sh -v), whose names aren't known here.
+set -a
 # shellcheck source=/dev/null
 . ./tcz-test.env
+set +a
 TCZ_TEST_DEPS=${TCZ_TEST_DEPS:-}
 TCZ_ALONE=${TCZ_ALONE:-}
 TCZ_VERSION=${TCZ_VERSION:-}

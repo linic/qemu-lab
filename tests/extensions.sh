@@ -24,7 +24,7 @@ ln -s "$lab" "$work/qemu-lab"
 cp tests/extensions/test/*.sh "$work/test/"
 cat > "$work/test/run.sh" <<'X'
 #!/bin/sh
-echo "alone=$TCZ_ALONE version=$TCZ_VERSION"
+echo "alone=$TCZ_ALONE version=$TCZ_VERSION mine=${MY_OWN:-}"
 lab-hello
 ls /usr/local/tce.installed > "$TCZ_ARTIFACTS/loaded"
 X
@@ -33,7 +33,7 @@ QEMU_EXTENSIONS_DIR = out
 QEMU_EXTENSIONS     = lab-hello lab-hello-doc lab-hello-all
 QEMU_NEEDS          = built
 QEMU_CACHE_DIR      = $lab/cache
-QEMU_VARIABLES      = TCZ_VERSION=1.5
+QEMU_VARIABLES      = TCZ_VERSION=1.5 MY_OWN=yes
 include qemu-lab/extensions.mk
 all:
 	@echo "the default target"
@@ -65,7 +65,7 @@ settings() {
 		"make -C '$work' qemu-disk QEMU_EXTENSIONS=lab-hello-all && ls '$work/build/qemu-disk/extensions'"
 }
 test_() {
-	check 0 "alone=lab-hello-all version=1.5" "make test: all of them, then two alone" in_repository test TEST_ALONE="lab-hello lab-hello-all"
+	check 0 "alone=lab-hello-all version=1.5 mine=yes" "make test: all of them, then two alone" in_repository test TEST_ALONE="lab-hello lab-hello-all"
 	check 0 "hello from an extension" "what it printed is there" cat "$work/build/qemu-test/output.txt"
 	holds "lab-hello alone came without the manual" sh -c "! grep -q doc '$work/build/qemu-alone/lab-hello/artifacts/loaded'"
 	check 0 "lab-hello-doc" "lab-hello-all alone brought it" cat "$work/build/qemu-alone/lab-hello-all/artifacts/loaded"
