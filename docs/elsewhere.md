@@ -6,6 +6,12 @@
 gives its guest fake HTTPS sites, with a certificate authority made for the
 test: `tests/qemu/run.sh`, `tests/make-test-ca.sh` and `tests/fake-hosts.py`.
 
+[soundcat-tcz](https://gitlab.com/linichotmailca/soundcat-tcz) sends files
+between two guests as sound, one way, the other, and both at once:
+`test/pair.sh`, on the cables of [sound.md](sound.md). The guests wait for each
+other before each transfer, and a listener that never stops counts as a
+failure.
+
 ## Other people's projects
 
 - **[86Box](https://github.com/86Box/86Box)** emulates whole old PCs, with
