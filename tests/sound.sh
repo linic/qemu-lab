@@ -19,7 +19,8 @@ cp -R tests/probes/echo "$out/echo"
 cp extensions/guest/tcz-sound.sh "$out/echo/"
 tinycore/extensions.sh -b -k $kernel "$out/echo/ext" alsa || exit 1
 probes/sound/tones.py make "$out/echo/tone.wav" 48000 3
-check 0 "exit status: 0" "a guest alone, with cables" boot/qemu.sh -m pentium3-128mb -c -d "$out/results" $kernel $initrd "$out/echo"
+check 0 "exit status: 0" "a guest alone, with cables, on a busy computer" boot/qemu.sh -m pentium3-128mb -c -w tests/stops.sh -d "$out/results" $kernel $initrd "$out/echo"
 check 0 "right .* 880 Hz" "hears itself" probes/sound/tones.py hear "$out/results/artifacts/heard.wav" 440 880 2.5
+check 0 "880 Hz: unbroken" "nothing of it lost while QEMU was stopped" probes/sound/tones.py whole "$out/results/artifacts/heard.wav" 440 880
 check 0 "sound in 3.0.*peak 1[56]..." "and what it played is in audio.wav, as loud" film/heard.sh --min-seconds 2.9 "$out/results/audio.wav"
 results

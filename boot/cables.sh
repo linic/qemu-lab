@@ -57,11 +57,20 @@ cables_start() {
 # cables_audio N FROM: QEMU's option for guest N, which hears guest FROM.
 # A card (-device ...,audiodev=lab) goes with it.
 #
-# out.latency and out.buffer-length, in microseconds: how much sound waits
-# in the cable, and in QEMU. This computer stops QEMU for a moment when it
-# has much to do. With QEMU's own 15,000, a stop of 0.06 s leaves a hole in
-# the sound; with these, one of 0.12 s doesn't. Both are needed. The cost:
-# what a guest plays is heard 0.1 s later.
+# latency and buffer-length, in microseconds: how much sound can wait in the
+# cable, and in QEMU. This computer stops QEMU for a moment when it has much
+# to do, and on a slow one QEMU is often late. The sound goes on meanwhile:
+#
+#   out: the guest plays nothing for that moment. With little sound waiting,
+#        the cable runs dry: a hole.
+#   in:  the guest takes nothing from the cable. With little room to wait
+#        in, the cable throws sound away: a piece is missing from what the
+#        guest records, though audio.wav has it.
+#
+# With QEMU's own values, a stop of 0.06 s breaks the sound on either side;
+# with these, one of 0.12 s doesn't (tests/sound.sh). The cost: a guest
+# hears the other 0.1 to 0.2 s later.
 cables_audio() {
-	echo "pa,id=lab,server=unix:$LAB_CABLES,in.name=guest_$2.monitor,out.name=guest_$1,out.latency=150000,out.buffer-length=150000"
+	cables_waiting=150000
+	echo "pa,id=lab,server=unix:$LAB_CABLES,in.name=guest_$2.monitor,out.name=guest_$1,out.latency=$cables_waiting,out.buffer-length=$cables_waiting,in.latency=$cables_waiting,in.buffer-length=$cables_waiting"
 }

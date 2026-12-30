@@ -73,6 +73,16 @@ silence, for a guest that mustn't play or mustn't hear.
 A cable carries every sample as it was. It has no noise, no echo and no
 room, so it says nothing about a microphone or a telephone.
 
+A cable is late, though: it holds back 0.1 to 0.2 s of sound. That is what lets
+QEMU stop for a moment, or run on a slow computer, with nothing lost
+(`cables_audio` in `boot/cables.sh`). A program that waits for an answer has to
+allow for it, there and back.
+
+When a guest hears damaged sound, compare the two ends. `audio.wav` of the
+guest that played is what went into the cable. If that is good, the sound was
+lost on its way into the guest that recorded: QEMU was stopped for longer than
+the cable can wait. Try with less running on the computer.
+
 ## The mixer
 
 `extensions/guest/tcz-sound.sh` is on the disk of every test of an
