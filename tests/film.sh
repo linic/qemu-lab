@@ -43,6 +43,9 @@ join() {
 	check 1 "crop" "a part that is larger than the screen" fake good --crop 640x480
 	check 0 "" "a guest that changes its screen's size as it boots" fake boot
 	check 0 "boot" "has a chapter for the boot" chapters "$out/boot.mp4"
+	check 0 "" "a film of one chapter" fake boot --from "the test" --to "the end"
+	check 0 "^the test\$" "has that one's title" chapters "$out/boot.mp4"
+	check 0 "^1\$" "and no other" sh -c "ffprobe -v error -show_entries chapter_tags=title -of csv=p=0 '$out/boot.mp4' | grep -c ."
 	tests/film-fake.py "$out/later" later
 	check 0 "" "two guests, side by side" film/join.py "$out/good" "$out/later" "$out/two.mp4"
 	check 0 "changes" "whose screens change together" tests/film-together.py "$out/two.mp4"

@@ -381,8 +381,11 @@ def main():
     stop = min(recording.began + recording.stop for recording in recordings)
     if stop <= start:
         sys.exit("join.py: nothing to show between the start and the end")
+    # Rounded to the millisecond, as record.py writes times: a sum like
+    # 100 + 4.7 - 100 isn't quite 4.7, and a chapter that starts exactly
+    # where the film starts or stops would land on the wrong side.
     for recording in recordings:
-        recording.start, recording.stop = start - recording.began, stop - recording.began
+        recording.start, recording.stop = round(start - recording.began, 3), round(stop - recording.began, 3)
 
     with tempfile.TemporaryDirectory() as work:
         if len(recordings) == 1:

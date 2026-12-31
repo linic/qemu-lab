@@ -18,7 +18,8 @@ usage: tests/film-fake.py DIR KIND
           later: the same moment is 0.7 s less on its clock. It plays an
           octave higher
   boot    a boot: text of one size, then graphics of another, and chapters
-          that come in a rush after it
+          that come in a rush after it. "the test" and "the end" are at
+          times that a sum and a subtraction change a little: 100 + 4.7 - 100
 """
 import array
 import math
@@ -62,7 +63,7 @@ def main():
             out.write(f"{when:.3f} {name}\n")
     with open(f"{folder}/chapters.txt", "w", encoding="utf-8") as out:
         if kind == "boot":
-            out.write("3.000 machine\n3.500 loaded\n4.500 the test\n10.000 the end\n")
+            out.write("3.000 machine\n3.500 loaded\n4.700 the test\n9.900 the end\n")
         else:
             out.write(f"0.000 a start\n{8 - shift:.3f} the = third; one\n")
     if not sounds or kind == "boot":
