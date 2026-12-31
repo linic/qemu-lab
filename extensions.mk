@@ -129,7 +129,7 @@ QEMU_TINYCORE         ?= $(QEMU_CACHE_DIR)/$(if $(QEMU_TINYCORE_SOURCES),$(basen
 QEMU_VIDEO        ?= $(QEMU_BUILD_DIR)/qemu-video.mp4
 QEMU_PEERS_VIDEO  ?= $(QEMU_BUILD_DIR)/qemu-peers-video.mp4
 # Pictures a second, in the recording and in the film.
-QEMU_VIDEO_FPS    ?= 12
+QEMU_VIDEO_FPS    ?= 8
 # h264, or mpeg4 for a player on an old computer.
 QEMU_VIDEO_CODEC  ?= h264
 # Where it starts and stops: a part of a line "== ..." that the test prints.

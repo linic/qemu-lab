@@ -58,7 +58,6 @@ TOP = -1.0        # decibels under the maximum, for the loudest moment
 LOUD = -14.0      # LUFS, how loud people find the whole: YouTube turns down what is louder
 MOST_GAIN = 30    # decibels
 BRIEF = 1.5       # seconds: a chapter under this, right after the boot, is part of it
-RATE = 12           # pictures a second, for a recording that doesn't say how many it has
 KEY = 10            # seconds from one whole picture to the next, at most: a player jumps to those
 CODECS = {"h264": ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23"],
           "mpeg4": ["-c:v", "mpeg4", "-q:v", "4"]}
@@ -143,7 +142,9 @@ class Recording:
         self.chapters = read_list(f"{self.pictures}/chapters.txt")
         with open(f"{self.pictures}/began.txt", encoding="utf-8") as began:
             self.began = float(began.read())
-        self.rate = RATE
+        # A recording without rate.txt: how far apart its pictures are says it.
+        gaps = sorted(b[0] - a[0] for a, b in zip(self.frames, self.frames[1:]))
+        self.rate = max(1, round(1 / max(gaps[len(gaps) // 2], 0.01))) if gaps else 1
         if os.path.exists(f"{self.pictures}/rate.txt"):
             with open(f"{self.pictures}/rate.txt", encoding="utf-8") as rate:
                 self.rate = float(rate.read())

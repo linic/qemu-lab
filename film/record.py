@@ -9,7 +9,7 @@ starts it; film/join.py makes the film from what it leaves.
 usage: film/record.py
 From the environment:
   LAB_RUN, LAB_OUT  the folders that boot/qemu.sh gives
-  FPS               pictures a second to ask for (12)
+  FPS               pictures a second to ask for (8)
 
 $LAB_OUT/film/ then holds:
   frame-NNNNNN.png  the screen
@@ -59,7 +59,7 @@ def main():
     if len(sys.argv) != 1:
         sys.exit(__doc__)
     folder, sound = os.environ["LAB_OUT"] + "/film", os.environ["LAB_OUT"] + "/audio.wav"
-    run, rate = os.environ["LAB_RUN"], float(os.environ.get("FPS") or 12)
+    run, rate = os.environ["LAB_RUN"], float(os.environ.get("FPS") or 8)
     period = 1 / rate
     if os.path.exists(f"{folder}/frames.txt"):  # an earlier film's
         shutil.rmtree(folder)

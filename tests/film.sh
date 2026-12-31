@@ -40,7 +40,7 @@ join() {
 	for kind in good coarse; do
 		check 0 "picture after sound" "in the film ($kind), they change together" tests/film-measure.py "$out/$kind.mp4" 3 0.1
 	done
-	check 0 "^h264,12/1,14[34]\$" "12 pictures a second, and no copies" pictures "$out/good.mp4"
+	check 0 "^h264,12/1,14[34]\$" "as many pictures as were taken, and no copies" pictures "$out/good.mp4"
 	check 0 "" "a recording of 8 a second, for an old computer" fake few --codec mpeg4
 	check 0 "^mpeg4,8/1,9[56]\$" "is a film of 8 a second, in MPEG-4" pictures "$out/few.mp4"
 	check 0 "picture after sound" "that keeps time too" tests/film-measure.py "$out/few.mp4" 3 0.13

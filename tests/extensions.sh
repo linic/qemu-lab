@@ -75,7 +75,7 @@ settings() {
 	check 2 "set PEERS_TEST_SCRIPT" "qemu-test-peers without a script" in_repository qemu-peers-disk
 	check 2 "needs a vmlinuz" "a QEMU_TINYCORE with nothing in it" in_repository qemu-tinycore QEMU_TINYCORE="$work/test"
 	check 0 "CPU=pentium2" "a setting reaches the command" in_repository -n qemu-test QEMU_CPU=pentium2
-	check 0 "FPS='12' .* CODEC='mpeg4'" "a film's settings reach the command" in_repository -n qemu-video QEMU_VIDEO_CODEC=mpeg4
+	check 0 "FPS='8' .* CODEC='mpeg4'" "a film's settings reach the command" in_repository -n qemu-video QEMU_VIDEO_CODEC=mpeg4
 	check 2 'not "divx"' "QEMU_VIDEO_CODEC=divx" in_repository QEMU_VIDEO_CODEC=divx
 	probe="$work/build/half"
 	check 0 "1 extensions" "a probe" extensions/probe.sh -t "$work/test/run.sh" "$probe" "$work/out/lab-hello.tcz"

@@ -12,7 +12,7 @@ the environment. The ones that choose what is shown:
 |---|---|---|
 | `FROM`, `TO` | `QEMU_VIDEO_START`, `QEMU_VIDEO_END` | where the film starts and stops: seconds, or a part of a line `== ...` that the test prints |
 | `CROP` | `QEMU_VIDEO_CROP` | a part of the screen: `448x480` is the middle, `448x480+0+0` a corner |
-| `FPS` | `QEMU_VIDEO_FPS` | pictures a second: 12, in the recording and in the film |
+| `FPS` | `QEMU_VIDEO_FPS` | pictures a second: 8, in the recording and in the film |
 | `CODEC` | `QEMU_VIDEO_CODEC` | how the film is compressed: `h264`, or `mpeg4` for an old computer |
 | `SOUNDS` | `QEMU_VIDEO_SOUNDS` | how many sounds there should be, from one guest |
 
@@ -52,28 +52,31 @@ Another sound card goes in `CARD`. The ThinkPad 560Z's chip (docs/sound.md):
 
 ## Pictures a second
 
-QEMU is asked for 12 pictures a second, and the film has 12. A film with 25
-would show nothing more: ffmpeg would fill it with copies, each picture two or
-three times. Copies take little room in the file, but a player still has to
+QEMU is asked for 8 pictures a second, and the film has 8. A film with 25
+would show nothing more: ffmpeg would fill it with copies, each picture three
+or four times. Copies take little room in the file, but a player still has to
 work on every one.
 
 More pictures make typing smoother, and take the computer's time while the
 guest runs: about 1 % of a processor core for each picture a second, at
-720x400 on a 2.1 GHz Xeon. If the sound says that the guest didn't keep up,
-ask for 8.
+720x400 on a 2.1 GHz Xeon. 8 are enough to read what a test does. Ask for 12
+or more when movement matters, and look at "Did the guest keep up?" below.
 
 ## A film for an old computer
 
-A modern player shows H.264 without effort, and it makes the smallest file.
+H.264 is the default: a modern player shows it without effort, it makes the
+smallest file, and every browser plays it. Most browsers don't play MPEG-4.
 On an old processor, `CODEC=mpeg4` (`--codec mpeg4` for join.py) is
 lighter to show. A film of 6 minutes and 26 seconds, 720x480, whose pictures
 ffmpeg decoded on a 2.1 GHz Xeon with nothing newer than MMX:
 
 | Film | Processor time | Size, with 3 MB of sound |
 |---|---|---|
-| H.264, 25 pictures a second | 5.5 s | 6.2 MB |
-| H.264, 12 | 2.9 s | 6.1 MB |
-| MPEG-4, 12 | 1.1 s | 13.4 MB |
+| H.264, 25 pictures a second | 5.3 s | 6.2 MB |
+| H.264, 12 | 2.7 s | 6.1 MB |
+| H.264, 8 | 1.9 s | 5.9 MB |
+| MPEG-4, 12 | 0.9 s | 13.4 MB |
+| MPEG-4, 8 | 0.7 s | 12.1 MB |
 
 The proportions are what counts: an old processor needs far more time for
 each, and its player also has to draw the picture and play the sound. `CROP`
@@ -109,8 +112,9 @@ Then join.py writes a WAV as long as the film, puts each sound at its
 moment, and gives both to ffmpeg.
 
 In the film of `film/example.sh`, the screen turns white 0.1 to 0.2 s after
-the note starts. One picture lasts 0.08 s of that, and the guest needs a
-moment to draw. It's the same with the 560Z's chip. The time between two notes is the guest's own to 0.01 s.
+the note starts. One picture lasts 0.13 s, and the guest needs a
+moment to draw. It's the same with the 560Z's chip. In the sound itself, the
+time between two notes is the guest's own to 0.01 s.
 
 A sound's last 4,096 bytes at most (0.02 s) can land at the start of the
 next one: QEMU writes in blocks of that size.

@@ -11,7 +11,7 @@
 # Things to do beside the guest go in a script, with -w: see film/hands.sh.
 #
 # From the environment:
-#   FPS     pictures a second, in the recording and in the film (12)
+#   FPS     pictures a second, in the recording and in the film (8)
 #   FROM    where the film starts and stops: seconds from QEMU's first
 #   TO      picture, or a part of a chapter's title. Chapters are the lines
 #           "== TITLE" on the serial console, and hands.sh's "chapter"
@@ -45,7 +45,7 @@ work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 trap 'exit 130' INT TERM
 
-export FPS="${FPS:-12}"
+export FPS="${FPS:-8}"
 results=${KEEP:-$work}
 recorder="exec '$lab/film/record.py'"
 status=0
