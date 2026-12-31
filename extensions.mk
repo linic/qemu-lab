@@ -128,7 +128,10 @@ QEMU_TINYCORE         ?= $(QEMU_CACHE_DIR)/$(if $(QEMU_TINYCORE_SOURCES),$(basen
 
 QEMU_VIDEO        ?= $(QEMU_BUILD_DIR)/qemu-video.mp4
 QEMU_PEERS_VIDEO  ?= $(QEMU_BUILD_DIR)/qemu-peers-video.mp4
-QEMU_VIDEO_FPS    ?= 8
+# Pictures a second, in the recording and in the film.
+QEMU_VIDEO_FPS    ?= 12
+# h264, or mpeg4 for a player on an old computer.
+QEMU_VIDEO_CODEC  ?= h264
 # Where it starts and stops: a part of a line "== ..." that the test prints.
 QEMU_VIDEO_START  ?=
 QEMU_VIDEO_END    ?=
@@ -160,6 +163,9 @@ endif
 ifeq ($(filter yes no,$(TEST_SCREEN)),)
 $(error TEST_SCREEN is yes or no, not "$(TEST_SCREEN)")
 endif
+ifeq ($(filter h264 mpeg4,$(QEMU_VIDEO_CODEC)),)
+$(error QEMU_VIDEO_CODEC is h264 or mpeg4, not "$(QEMU_VIDEO_CODEC)")
+endif
 qemu_unknown = $(filter-out wav cables,$(QEMU_AUDIO) $(QEMU_PEERS_AUDIO))
 $(if $(qemu_unknown),$(error QEMU_AUDIO and QEMU_PEERS_AUDIO are wav, cables or empty, not "$(qemu_unknown)"))
 # The names, for a recipe: they may exist only by then.
@@ -182,7 +188,7 @@ qemu_boots = -m $(QEMU_MACHINE) $(if $(filter yes,$(TEST_SCREEN)),-t) $(if $(QEM
   $(QEMU_TINYCORE)/vmlinuz $(QEMU_TINYCORE)/core.gz
 # $(call qemu_card,AUDIO): boot/qemu.sh's option for that sound card.
 qemu_card = $(if $(filter wav,$(1)),-p)$(if $(filter cables,$(1)),-c)
-qemu_film = FPS='$(QEMU_VIDEO_FPS)' FROM='$(QEMU_VIDEO_START)' TO='$(QEMU_VIDEO_END)' CROP='$(QEMU_VIDEO_CROP)'
+qemu_film = FPS='$(QEMU_VIDEO_FPS)' FROM='$(QEMU_VIDEO_START)' TO='$(QEMU_VIDEO_END)' CROP='$(QEMU_VIDEO_CROP)' CODEC='$(QEMU_VIDEO_CODEC)'
 
 .PHONY: qemu-tinycore qemu-disk qemu-test qemu-test-alone qemu-test-peers qemu-boot qemu-video qemu-video-peers qemu-shell test
 

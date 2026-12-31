@@ -12,7 +12,8 @@ the environment. The ones that choose what is shown:
 |---|---|---|
 | `FROM`, `TO` | `QEMU_VIDEO_START`, `QEMU_VIDEO_END` | where the film starts and stops: seconds, or a part of a line `== ...` that the test prints |
 | `CROP` | `QEMU_VIDEO_CROP` | a part of the screen: `448x480` is the middle, `448x480+0+0` a corner |
-| `FPS` | `QEMU_VIDEO_FPS` | pictures a second to ask for |
+| `FPS` | `QEMU_VIDEO_FPS` | pictures a second: 12, in the recording and in the film |
+| `CODEC` | `QEMU_VIDEO_CODEC` | how the film is compressed: `h264`, or `mpeg4` for an old computer |
 | `SOUNDS` | `QEMU_VIDEO_SOUNDS` | how many sounds there should be, from one guest |
 
 The lines `== ...` are also the film's chapters, which a player lists (VLC:
@@ -48,6 +49,39 @@ Another sound card goes in `CARD`. The ThinkPad 560Z's chip (docs/sound.md):
     iasl -p csc0000 hardware/cs4237b/csc0000.asl
     export MACHINE=560z QEMU=cache/qemu-cs4237b/qemu-cs4237b
     export CARD="-acpitable file=csc0000.aml -device cs4231a,iobase=0x534,irq=5,dma=1,audiodev=lab"
+
+## Pictures a second
+
+QEMU is asked for 12 pictures a second, and the film has 12. A film with 25
+would show nothing more: ffmpeg would fill it with copies, each picture two or
+three times. Copies take little room in the file, but a player still has to
+work on every one.
+
+More pictures make typing smoother, and take the computer's time while the
+guest runs: about 1 % of a processor core for each picture a second, at
+720x400 on a 2.1 GHz Xeon. If the sound says that the guest didn't keep up,
+ask for 8.
+
+## A film for an old computer
+
+A modern player shows H.264 without effort, and it makes the smallest file.
+On an old processor, `CODEC=mpeg4` (`--codec mpeg4` for join.py) is
+lighter to show. A film of 6 minutes and 26 seconds, 720x480, whose pictures
+ffmpeg decoded on a 2.1 GHz Xeon with nothing newer than MMX:
+
+| Film | Processor time | Size, with 3 MB of sound |
+|---|---|---|
+| H.264, 25 pictures a second | 5.5 s | 6.2 MB |
+| H.264, 12 | 2.9 s | 6.1 MB |
+| MPEG-4, 12 | 1.1 s | 13.4 MB |
+
+The proportions are what counts: an old processor needs far more time for
+each, and its player also has to draw the picture and play the sound. `CROP`
+helps again, since the work follows the number of points.
+
+The recording stays, so one test can give both films:
+
+    film/join.py --codec mpeg4 build/qemu-test light.mp4
 
 ## The sound's place
 

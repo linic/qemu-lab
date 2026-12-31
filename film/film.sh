@@ -11,12 +11,14 @@
 # Things to do beside the guest go in a script, with -w: see film/hands.sh.
 #
 # From the environment:
-#   FPS     pictures a second to ask for (12)
+#   FPS     pictures a second, in the recording and in the film (12)
 #   FROM    where the film starts and stops: seconds from QEMU's first
 #   TO      picture, or a part of a chapter's title. Chapters are the lines
 #           "== TITLE" on the serial console, and hands.sh's "chapter"
 #   CROP    WIDTHxHEIGHT: only the middle of the screen; WIDTHxHEIGHT+X+Y:
 #           only that part
+#   CODEC   how the film is compressed: h264, or mpeg4 for a player on an
+#           old computer (docs/film.md)
 #   SOUNDS  how many sounds, with silence between them, there should be: a
 #           guest that is too slow cuts one sound in pieces. For one guest
 #   CARD    QEMU's options for another sound card (boot/qemu.sh -p)
@@ -60,6 +62,7 @@ set -- "$@" "$film"
 [ -z "${FROM:-}" ] || set -- --from "$FROM" "$@"
 [ -z "${TO:-}" ] || set -- --to "$TO" "$@"
 [ -z "${CROP:-}" ] || set -- --crop "$CROP" "$@"
+[ -z "${CODEC:-}" ] || set -- --codec "$CODEC" "$@"
 [ -z "${SOUNDS:-}" ] || set -- --sounds "$SOUNDS" "$@"
 "$lab/film/join.py" "$@" || exit "$((status ? status : 1))"
 exit "$status"

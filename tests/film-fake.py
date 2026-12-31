@@ -17,6 +17,7 @@ usage: tests/film-fake.py DIR KIND
   later   what "good" shows, on another guest whose recording began 0.7 s
           later: the same moment is 0.7 s less on its clock. It plays an
           octave higher
+  few     what "good" shows, in a recording that says 8 pictures a second
   boot    a boot: text of one size, then graphics of another, and chapters
           that come in a rush after it. "the test" and "the end" are at
           times that a sum and a subtraction change a little: 100 + 4.7 - 100
@@ -55,9 +56,13 @@ def main():
     shift, pitch = (0.7, 880) if kind == "later" else (0.0, 440)
     with open(f"{folder}/began.txt", "w", encoding="utf-8") as out:
         out.write(f"{100 + shift:.3f}\n")
+    rate = 8 if kind == "few" else 12
+    if kind == "few":  # the others leave join.py to its own number
+        with open(f"{folder}/rate.txt", "w", encoding="utf-8") as out:
+            out.write(f"{rate}\n")
     with open(f"{folder}/frames.txt", "w", encoding="utf-8") as out:
-        for i in range(int(LENGTH * 12)):
-            when, name = i / 12, f"frame-{i + 1:06}.png"
+        for i in range(int(LENGTH * rate)):
+            when, name = i / rate, f"frame-{i + 1:06}.png"
             size = (72, 40) if kind == "boot" and when < 3 else (64, 48)
             png(f"{folder}/{name}", 255 if any(0 <= when + shift - begin < lasts for begin, lasts in sounds) else 0, *size)
             out.write(f"{when:.3f} {name}\n")

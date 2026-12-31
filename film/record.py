@@ -18,6 +18,8 @@ $LAB_OUT/film/ then holds:
                     time it had grown
   chapters.txt      "SECONDS TITLE": when a line "== TITLE" came on the
                     serial console, or from film/hands.sh's "chapter"
+  rate.txt          FPS, for join.py: a film has as many pictures a second
+                    as were asked for
   began.txt         when the first picture was taken, on this computer's
                     clock: it puts the films of several guests in step
 
@@ -57,7 +59,8 @@ def main():
     if len(sys.argv) != 1:
         sys.exit(__doc__)
     folder, sound = os.environ["LAB_OUT"] + "/film", os.environ["LAB_OUT"] + "/audio.wav"
-    run, period = os.environ["LAB_RUN"], 1 / float(os.environ.get("FPS", 12))
+    run, rate = os.environ["LAB_RUN"], float(os.environ.get("FPS") or 12)
+    period = 1 / rate
     if os.path.exists(f"{folder}/frames.txt"):  # an earlier film's
         shutil.rmtree(folder)
     os.makedirs(folder, exist_ok=True)
@@ -103,6 +106,8 @@ def main():
             out.writelines(f"{when - zero:.3f} {what}\n" for when, what in rows)
     with open(f"{folder}/began.txt", "w", encoding="utf-8") as out:
         out.write(f"{zero:.3f}\n")
+    with open(f"{folder}/rate.txt", "w", encoding="utf-8") as out:
+        out.write(f"{rate:g}\n")
     length = frames[-1][0] - zero
     print(f"record.py: {len(frames)} pictures in {length:.1f} s, {len(frames) / max(length, 1):.1f} a second")
 

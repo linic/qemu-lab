@@ -116,6 +116,11 @@ change there.
 **The recording has everything, and the film a part.** Another start,
 another end or another crop takes seconds, without a boot.
 
+**As many pictures as were taken.** `film/record.py` writes down how many a
+second it was asked for, and the film has that many, at equal distances. Every
+player understands that. Pictures shown for as long as each one lasted would
+save the rare copy, but not every player shows such a film well.
+
 **One clock.** Every picture, every look at the sound and every guest are
 timed by this computer's clock. That's what puts the sound at its place and
 two guests in step.

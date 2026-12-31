@@ -27,6 +27,8 @@ fake() {
 shows() { ffprobe -v error -select_streams v:0 -show_entries stream=width,height,duration -of csv=p=0 "$1"; }
 # How loud people find it, in LUFS.
 loudness() { ffmpeg -hide_banner -nostats -i "$1" -af ebur128 -f null - 2>&1 | sed -n 's/^ *I: *\(.*\) LUFS$/\1/p'; }
+# codec,pictures a second,how many there are
+pictures() { ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=codec_name,avg_frame_rate,nb_read_frames -of csv=p=0 "$1"; }
 chapters() { ffprobe -v error -show_entries chapter_tags=title -of csv=p=0 "$1"; }
 
 join() {
@@ -38,6 +40,10 @@ join() {
 	for kind in good coarse; do
 		check 0 "picture after sound" "in the film ($kind), they change together" tests/film-measure.py "$out/$kind.mp4" 3 0.1
 	done
+	check 0 "^h264,12/1,14[34]\$" "12 pictures a second, and no copies" pictures "$out/good.mp4"
+	check 0 "" "a recording of 8 a second, for an old computer" fake few --codec mpeg4
+	check 0 "^mpeg4,8/1,9[56]\$" "is a film of 8 a second, in MPEG-4" pictures "$out/few.mp4"
+	check 0 "picture after sound" "that keeps time too" tests/film-measure.py "$out/few.mp4" 3 0.13
 	check 0 "" "a part of the screen" fake good --crop 32x32
 	check 0 "^32,32" "is all that the film has" shows "$out/good.mp4"
 	check 1 "crop" "a part that is larger than the screen" fake good --crop 640x480

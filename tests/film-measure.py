@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 RATE = 8000
+FINE = 100           # looks a second at the picture, however many the film has
 
 
 def decode(film, *options):
@@ -35,8 +36,8 @@ def starts(loud, every, quiet=0.2):
 def main():
     film, many, most = sys.argv[1], int(sys.argv[2]), float(sys.argv[3])
     # Each picture shrunk to one grey point.
-    grey = decode(film, "-map", "0:v", "-vf", "scale=1:1:flags=area,format=gray", "-f", "rawvideo")
-    white = starts([point > 100 for point in grey], 1 / 25)
+    grey = decode(film, "-map", "0:v", "-vf", f"fps={FINE},scale=1:1:flags=area,format=gray", "-f", "rawvideo")
+    white = starts([point > 100 for point in grey], 1 / FINE)
     sound = array.array("h", decode(film, "-map", "0:a", "-ac", "1", "-ar", str(RATE), "-f", "s16le"))
     step = RATE // 100
     heard = starts([max(sound[i:i + step]) > 3000 for i in range(0, len(sound), step)], step / RATE)

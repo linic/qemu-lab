@@ -75,6 +75,14 @@ settings() {
 	check 2 "set PEERS_TEST_SCRIPT" "qemu-test-peers without a script" in_repository qemu-peers-disk
 	check 2 "needs a vmlinuz" "a QEMU_TINYCORE with nothing in it" in_repository qemu-tinycore QEMU_TINYCORE="$work/test"
 	check 0 "CPU=pentium2" "a setting reaches the command" in_repository -n qemu-test QEMU_CPU=pentium2
+	check 0 "FPS='12' .* CODEC='mpeg4'" "a film's settings reach the command" in_repository -n qemu-video QEMU_VIDEO_CODEC=mpeg4
+	check 2 'not "divx"' "QEMU_VIDEO_CODEC=divx" in_repository QEMU_VIDEO_CODEC=divx
+	probe="$work/build/half"
+	check 0 "1 extensions" "a probe" extensions/probe.sh -t "$work/test/run.sh" "$probe" "$work/out/lab-hello.tcz"
+	check 1 "no file $work/gone" "the same with a file that is missing" extensions/probe.sh -t "$work/test/run.sh" -f "$work/gone" "$probe" "$work/out/lab-hello.tcz"
+	holds "leaves the earlier one as it was" [ -f "$probe/tcz-test.env" ]
+	check 1 "can't be given" "a failure later on" extensions/probe.sh -t "$work/test/run.sh" -v "A=it's" "$probe" "$work/out/lab-hello.tcz"
+	check 0 "1 extensions" "isn't in the way of the next run" extensions/probe.sh -t "$work/test/run.sh" "$probe" "$work/out/lab-hello.tcz"
 	check 0 "lab-hello-doc" "a .dep's tree is on the disk" sh -c \
 		"make -C '$work' qemu-disk QEMU_EXTENSIONS=lab-hello-all && ls '$work/build/qemu-disk/extensions'"
 }

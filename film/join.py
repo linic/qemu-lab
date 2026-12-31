@@ -14,6 +14,9 @@ usage: film/join.py [options] RESULTS... FILM.mp4
   --crop SIZE     keep a part of the screen: WIDTHxHEIGHT from its middle,
                   where a window is when no window manager places it, or
                   WIDTHxHEIGHT+X+Y from a point, as X writes it
+  --codec CODEC   h264, or mpeg4 for a player on an old computer: about a
+                  third of the work to show, and a file several times
+                  larger
   --sounds N      warn unless there are N sounds with silence between them,
                   in the film of one guest
   --gain DB       make the sound louder by DB decibels. Without it, the
@@ -55,7 +58,10 @@ TOP = -1.0        # decibels under the maximum, for the loudest moment
 LOUD = -14.0      # LUFS, how loud people find the whole: YouTube turns down what is louder
 MOST_GAIN = 30    # decibels
 BRIEF = 1.5       # seconds: a chapter under this, right after the boot, is part of it
-FILM = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23"]
+RATE = 12           # pictures a second, for a recording that doesn't say how many it has
+KEY = 10            # seconds from one whole picture to the next, at most: a player jumps to those
+CODECS = {"h264": ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23"],
+          "mpeg4": ["-c:v", "mpeg4", "-q:v", "4"]}
 SOUND = ["-c:a", "aac", "-b:a", "160k"]
 
 
@@ -137,6 +143,10 @@ class Recording:
         self.chapters = read_list(f"{self.pictures}/chapters.txt")
         with open(f"{self.pictures}/began.txt", encoding="utf-8") as began:
             self.began = float(began.read())
+        self.rate = RATE
+        if os.path.exists(f"{self.pictures}/rate.txt"):
+            with open(f"{self.pictures}/rate.txt", encoding="utf-8") as rate:
+                self.rate = float(rate.read())
         self.start, self.stop = 0.0, self.frames[-1][0]
 
     def moment(self, text, otherwise):
@@ -299,8 +309,16 @@ def fitting(size, crop):
     return ",".join(steps), (width, height)
 
 
-# 25 pictures a second, the last one held for as long as the film takes.
-STEADY = "fps=25,tpad=stop=-1:stop_mode=clone,format=yuv420p"
+def steady(rate):
+    """The filter that gives a film RATE pictures a second, the last one held
+    for as long as the film takes. A recording's pictures come a few
+    milliseconds late or early, and players want them at equal distances."""
+    return f"fps={rate:g},tpad=stop=-1:stop_mode=clone,format=yuv420p"
+
+
+def compressed(codec, rate):
+    """ffmpeg's options for the pictures of the finished film."""
+    return [*CODECS[codec], "-g", str(max(1, round(KEY * rate)))]
 
 
 def ffmpeg(*arguments):
@@ -318,7 +336,8 @@ def one_guest(recording, options, work):
     recording.shown(f"{work}/pictures.txt")
     recording.titles(f"{work}/titles.txt")
     ffmpeg("-f", "concat", "-safe", "0", "-i", f"{work}/pictures.txt", "-i", f"{work}/sound.wav", "-i", f"{work}/titles.txt",
-           "-map", "0:v", "-map_chapters", "2", "-vf", f"{fit},{STEADY}", *FILM,
+           "-map", "0:v", "-map_chapters", "2", "-vf", f"{fit},{steady(recording.rate)}",
+           *compressed(options.codec, recording.rate),
            "-map", "1:a", "-af", f"volume={gain:.2f}dB", *SOUND,
            "-t", f"{recording.stop - recording.start:.3f}", "-movflags", "+faststart", options.film)
 
@@ -332,6 +351,7 @@ def several_guests(recordings, options, work):
     again when one of them changes size.
     """
     length = recordings[0].stop - recordings[0].start
+    rate = max(recording.rate for recording in recordings)
     sizes = [recording.size() for recording in recordings]
     fit, (width, height) = fitting((max(w for w, _ in sizes), max(h for _, h in sizes)), options.crop)
     width, height = width + 8, height + 8  # a black line around each
@@ -339,7 +359,7 @@ def several_guests(recordings, options, work):
     for i, recording in enumerate(recordings):
         recording.shown(f"{work}/pictures-{i}.txt")
         ffmpeg("-f", "concat", "-safe", "0", "-i", f"{work}/pictures-{i}.txt",
-               "-vf", f"{fit},pad={width}:{height}:4:4,{STEADY}", "-t", f"{length:.3f}",
+               "-vf", f"{fit},pad={width}:{height}:4:4,{steady(rate)}", "-t", f"{length:.3f}",
                "-c:v", "libx264", "-preset", "ultrafast", "-qp", "0", f"{work}/guest-{i}.mkv")
         inputs += ["-i", f"{work}/guest-{i}.mkv"]
         places.append(f"{i % columns * width}_{i // columns * height}")
@@ -356,7 +376,7 @@ def several_guests(recordings, options, work):
     ffmpeg(*inputs, "-i", f"{work}/titles.txt", "-map_chapters", str(len(inputs) // 2), "-filter_complex",
            "".join(f"[{i}:v]" for i in range(len(recordings))) +
            f"xstack=inputs={len(recordings)}:layout={'|'.join(places)}:fill=black,format=yuv420p[v]",
-           "-map", "[v]", *FILM, *sound, "-t", f"{length:.3f}", "-movflags", "+faststart", options.film)
+           "-map", "[v]", *compressed(options.codec, rate), *sound, "-t", f"{length:.3f}", "-movflags", "+faststart", options.film)
 
 
 def main():
@@ -366,6 +386,7 @@ def main():
     options.add_argument("--from", dest="start")
     options.add_argument("--to", dest="stop")
     options.add_argument("--crop")
+    options.add_argument("--codec", choices=CODECS, default="h264")
     options.add_argument("--sounds", type=int)
     options.add_argument("--gain", type=float)
     options = options.parse_args()

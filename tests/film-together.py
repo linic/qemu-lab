@@ -20,9 +20,9 @@ def main():
     apart = sum(left != right for left, right in zip(*screens))
     changes = sum(a != b for a, b in zip(screens[0], screens[0][1:]))
     print(f"{len(screens[0])} pictures, {changes} changes, {apart} where the screens differ")
-    # A change can fall one or two pictures (0.08 s) apart: the guests'
-    # pictures weren't taken at the same moments.
-    sys.exit(changes < 4 or apart > 3 * changes)
+    # A change can fall one picture (0.08 s) apart: the guests' pictures
+    # weren't taken at the same moments.
+    sys.exit(changes < 4 or apart > changes)
 
 
 if __name__ == "__main__":

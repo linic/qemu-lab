@@ -62,11 +62,17 @@ for file in "$@"; do
 	[ -f "$file" ] || die "no file $file"
 done
 [ -z "$script" ] || [ -f "$script" ] || die "no script $script"
+printf '%s' "$files" | while IFS= read -r file; do [ -f "$file" ] || die "no file $file"; done
 # What is there now must be an earlier probe, or nothing.
 if [ -e "$dir" ] && [ ! -f "$dir/tcz-test.env" ] && [ -n "$(ls -A "$dir")" ]; then
 	die "$dir exists, and isn't a probe of mine: give another folder"
 fi
 rm -rf "${dir:?}"
+# Half a folder would look like somebody else's to the next run, so nothing
+# stays of one that failed.
+finished=no
+trap '[ "$finished" = yes ] || rm -rf "${dir:?}"' EXIT
+trap 'exit 130' INT TERM
 mkdir -p "$dir/test"
 
 if [ -n "$script" ]; then
@@ -115,4 +121,5 @@ FROM
 if grep -vqE "^[A-Z_]+='[^']*'\$" "$dir/tcz-test.env"; then
 	die "a name or a variable can't be given to the guest: $(grep -vE "^[A-Z_]+='[^']*'\$" "$dir/tcz-test.env" | head -n 1)"
 fi
+finished=yes
 say "$dir: $names, with $(find "$dir/extensions" -name '*.tcz' | wc -l) extensions in all"
