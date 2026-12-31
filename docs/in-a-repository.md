@@ -49,6 +49,7 @@ docs/extensions.md says what happens in the guest and how to write
 |---|---|
 | `TEST_DEPS` | extensions that only the test needs: `Xvesa alsa` |
 | `TEST_FILES` | more files for the test, each with a rule that makes it |
+| `TEST_SCREEN = yes` | what the test prints is on the guest's screen too, for a film |
 | `TEST_XKEYS = yes` | xkeys beside the script (docs/keys.md) |
 | `QEMU_AUDIO = wav` | a sound card. What it played is in `$(QEMU_AUDIO_WAV)` |
 | `QEMU_AUDIO = cables` | one that also records: a guest alone hears itself, two hear each other (docs/sound.md) |

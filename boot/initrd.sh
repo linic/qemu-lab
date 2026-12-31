@@ -81,6 +81,7 @@ LAB_NETWORK=${LAB_NETWORK:-none}
 LAB_PEER=${LAB_PEER:-}
 LAB_PEERS=${LAB_PEERS:-}
 LAB_CARD=${LAB_CARD:-}
+LAB_SCREEN=${LAB_SCREEN:-}
 SETTINGS
 chmod 644 "$overlay/lab/settings"
 if [ "$answer" = raw ]; then

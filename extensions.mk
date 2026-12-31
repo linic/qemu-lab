@@ -71,6 +71,9 @@ TEST_FILES  ?=
 TEST_DEPS   ?=
 # no: load nothing. The script does it, where one can see it.
 TEST_LOAD   ?= yes
+# yes: show what the test prints on the guest's screen too, for a film. Not
+# for a test that types on the console, or draws on it: they'd mix.
+TEST_SCREEN ?= no
 # yes: put xkeys beside the script, which types and clicks in a window of X.
 # The lab compiles it, once, in Tiny Core (keys/build.sh).
 TEST_XKEYS  ?= no
@@ -154,6 +157,9 @@ QEMU_PEERS_DIR  = $(QEMU_BUILD_DIR)/qemu-peers
 ifeq ($(filter yes no,$(TEST_LOAD)),)
 $(error TEST_LOAD is yes or no, not "$(TEST_LOAD)")
 endif
+ifeq ($(filter yes no,$(TEST_SCREEN)),)
+$(error TEST_SCREEN is yes or no, not "$(TEST_SCREEN)")
+endif
 qemu_unknown = $(filter-out wav cables,$(QEMU_AUDIO) $(QEMU_PEERS_AUDIO))
 $(if $(qemu_unknown),$(error QEMU_AUDIO and QEMU_PEERS_AUDIO are wav, cables or empty, not "$(qemu_unknown)"))
 # The names, for a recipe: they may exist only by then.
@@ -172,7 +178,7 @@ qemu_probe = LAB_CACHE='$(QEMU_CACHE_DIR)' $(QEMU_LAB)/extensions/probe.sh -t $(
 qemu_computer = $(if $(QEMU_CPU),CPU=$(QEMU_CPU)) $(if $(QEMU_RAM),RAM=$(QEMU_RAM)) TIMEOUT=$(QEMU_TIMEOUT)
 # And boot/qemu.sh's arguments, but for the probe. Several guests have their
 # own network.
-qemu_boots = -m $(QEMU_MACHINE) $(if $(QEMU_BOOTCODES),-a '$(QEMU_BOOTCODES)') $(if $(QEMU_EXTRA),-x '$(QEMU_EXTRA)') \
+qemu_boots = -m $(QEMU_MACHINE) $(if $(filter yes,$(TEST_SCREEN)),-t) $(if $(QEMU_BOOTCODES),-a '$(QEMU_BOOTCODES)') $(if $(QEMU_EXTRA),-x '$(QEMU_EXTRA)') \
   $(QEMU_TINYCORE)/vmlinuz $(QEMU_TINYCORE)/core.gz
 # $(call qemu_card,AUDIO): boot/qemu.sh's option for that sound card.
 qemu_card = $(if $(filter wav,$(1)),-p)$(if $(filter cables,$(1)),-c)

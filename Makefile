@@ -23,7 +23,7 @@ check:
 test: check
 	tests/boot.sh
 	tests/probes.sh
-	tests/extensions.sh test console peers
+	tests/extensions.sh test console screen peers
 
 # xkeys, on this computer and in Tiny Core. Needs gcc, libx11-dev and xvfb.
 test-xkeys:

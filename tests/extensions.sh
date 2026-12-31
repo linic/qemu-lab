@@ -7,7 +7,7 @@
 # (tests/extensions/make.sh) and a Makefile that has only what the lab asks
 # for.
 #
-# usage: tests/extensions.sh [settings|test|console|peers|film|sound|cables]...
+# usage: tests/extensions.sh [settings|test|console|screen|peers|film|sound|cables]...
 #   nothing: all of them. "settings" boots nothing.
 # Needs mksquashfs (squashfs-tools), gcc, ffmpeg for the films, and pulseaudio and
 # pulseaudio-utils for "cables".
@@ -58,6 +58,8 @@ settings() {
 	check 0 "the default target" "the default target stays the repository's" in_repository
 	check 2 "set QEMU_EXTENSIONS_DIR" "without the folder, it says what to set" in_repository QEMU_EXTENSIONS_DIR=
 	check 2 "TEST_LOAD is yes or no" "TEST_LOAD=later" in_repository TEST_LOAD=later
+	check 2 "TEST_SCREEN is yes or no" "TEST_SCREEN=big" in_repository TEST_SCREEN=big
+	check 0 "qemu.sh .* -t " "TEST_SCREEN=yes reaches the command" in_repository -n qemu-test TEST_SCREEN=yes
 	check 0 "the default target" "without a name, the other targets work" in_repository QEMU_EXTENSIONS=
 	check 2 "set QEMU_EXTENSIONS, the names" "and one that boots says what to set" in_repository qemu-disk QEMU_EXTENSIONS=
 	check 0 "lab-hello-doc" "names that exist only once the extensions are made" sh -c \
@@ -90,6 +92,9 @@ console() {
 	check 0 "exit status: 0" "typing on the console, with a framebuffer" in_repository qemu-test TEST_SCRIPT=test/console.sh QEMU_BOOTCODES=vga=788
 	check 0 "800 x 600" "the picture is the framebuffer's" file "$artifacts/console-after.png"
 	holds "and the command shows" sh -c "! cmp -s '$artifacts/console-before.png' '$artifacts/console-after.png'"
+}
+screen() {
+	check 0 "the screen has it" "what a test prints is on the screen too" in_repository qemu-test TEST_SCRIPT=test/screen.sh TEST_SCREEN=yes
 }
 peers() {
 	# With "-KERNEL" for the kernel's release, as Tiny Core's .dep files do.
@@ -131,11 +136,11 @@ cables() {
 	check 125 "not 3" "three guests can't be wired" boot/peers.sh 3 "$work/three" -c -m 486 none none none
 }
 
-[ $# -gt 0 ] || set -- settings test console peers film sound cables
+[ $# -gt 0 ] || set -- settings test console screen peers film sound cables
 for part; do
 	case $part in
 	test) test_ ;;
-	settings | console | peers | film | sound | cables) $part ;;
+	settings | console | screen | peers | film | sound | cables) $part ;;
 	*) echo "extensions.sh: no part $part" >&2; exit 1 ;;
 	esac
 done

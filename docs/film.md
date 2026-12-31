@@ -19,6 +19,18 @@ The lines `== ...` are also the film's chapters, which a player lists (VLC:
 Playback, Chapter). A film that starts with the boot has a first one named
 "boot". One that starts in the middle of a chapter has that chapter first.
 
+What a test prints goes to the serial console, which isn't on the screen. The
+film of a test that only prints would show the boot, then Tiny Core's prompt.
+`film/film.sh film.mp4 -t ...`, or `TEST_SCREEN = yes` in a repository, shows
+it on the screen too:
+
+- The screen is emptied first, and the lines come about once a second. Tiny
+  Core's prompt can land among the first ones, and the kernel writes there too.
+- A test that types on the console, draws on it or opens a window shows
+  itself, and needs none of this.
+- The guest powers off when the test ends. `sleep 5` as the last command
+  leaves time to read the last lines.
+
 The recording has everything, whatever the film shows. If you keep it
 (`KEEP=DIR`; make keeps it in `build/qemu-test/`), another film from it
 takes seconds and no boot:

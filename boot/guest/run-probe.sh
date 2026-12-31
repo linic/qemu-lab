@@ -93,7 +93,13 @@ say "running the probe as $RUN_AS"
 # can follow, and sees how far a probe that hangs had come.
 : > "$output"
 tail -f "$output" > /dev/console 2> /dev/null &
-tail_pid=$!
+tail_pids=$!
+# boot/qemu.sh -t: the same on the screen, which starts empty (ESC c).
+if [ -n "${LAB_SCREEN:-}" ]; then
+	printf '\033c' > /dev/tty1
+	tail -f "$output" > /dev/tty1 2> /dev/null &
+	tail_pids="$tail_pids $!"
+fi
 if [ "$RUN_AS" = root ]; then
 	export LAB LAB_ARTIFACTS LAB_PEER LAB_PEERS
 	sh "$LAB/run.sh" >> "$output" 2>&1
@@ -114,7 +120,8 @@ sleep 1
 [ -z "$(tail -c 1 "$output")" ] || echo >> "$output"
 echo "exit status: $status" >> "$output"
 sleep 1
-kill "$tail_pid" 2> /dev/null
+# shellcheck disable=SC2086 # one argument for each process
+kill $tail_pids 2> /dev/null
 
 cd /
 if [ "$ANSWER" = disk ]; then

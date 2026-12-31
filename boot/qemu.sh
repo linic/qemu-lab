@@ -37,6 +37,9 @@
 #                run's first: output.txt, serial.log (the serial console:
 #                "tail -f" it to follow), artifacts/ (what the probe left in
 #                $LAB_ARTIFACTS), screen.png (the screen, after a timeout)
+#   -t           show what the probe prints on the guest's screen too (tty1),
+#                for a film. Without it, that goes to the serial console, and
+#                the screen has Tiny Core's prompt. Not with -b
 #   -p           plug in a sound card. What the guest plays goes to
 #                DIR/audio.wav (give -d too). CARD, from the environment, is
 #                QEMU's options for another card (-device AC97,audiodev=lab)
@@ -81,14 +84,15 @@ say() { echo "qemu.sh: $*"; }
 die() { say "$*" >&2; exit 125; }
 usage() { sed -n 's/^# \(usage: .*\)/\1/p; s/^#        \(boot.*\)/       \1/p' "$0" >&2; exit 125; }
 
-machine='' start=tc answer=disk network=none medium='' words='' options='' out='' beside='' sound=no
-while getopts m:s:io:d:pcn:b:a:x:w: option; do
+machine='' start=tc answer=disk network=none medium='' words='' options='' out='' beside='' sound=no screen=''
+while getopts m:s:io:d:tpcn:b:a:x:w: option; do
 	case $option in
 	m) machine=$OPTARG ;;
 	s) start=$OPTARG ;;
 	i) start=interactive ;;
 	o) answer=$OPTARG ;;
 	d) out=$OPTARG ;;
+	t) screen=yes ;;
 	p) sound=wav ;;
 	c) sound=cables ;;
 	n) network=$OPTARG ;;
@@ -103,6 +107,7 @@ done
 shift $((OPTIND - 1))
 if [ -n "$medium" ]; then
 	[ $# -eq 1 ] || usage
+	[ -z "$screen" ] || die "-t isn't for -b: the guest scripts on the medium have their settings already (boot/initrd.sh)"
 	probe=$1
 else
 	if [ "$start" != interactive ] || [ $# -ne 2 ]; then [ $# -eq 3 ] || usage; fi
@@ -232,7 +237,7 @@ if [ -n "$medium" ]; then
 	esac
 	what="$(basename "$image") as a ${medium%%:*}"
 else
-	LAB_NETWORK=${network%%[,:]*} LAB_PEER=$peer LAB_PEERS=${LAB_PEERS:-} LAB_CARD=$NET_CARD \
+	LAB_NETWORK=${network%%[,:]*} LAB_PEER=$peer LAB_PEERS=${LAB_PEERS:-} LAB_CARD=$NET_CARD LAB_SCREEN=$screen \
 		"$lab/boot/initrd.sh" -s "$start" -o "$answer" "$initrd" "$probe" "$work/initrd"
 	# shellcheck disable=SC2153 # $WORDS is the machine's, $words is -a's
 	set -- "$@" -kernel "$kernel" -initrd "$work/initrd" \
