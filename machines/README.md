@@ -17,6 +17,12 @@ one run can change one setting:
 | `560z` | Pentium II | 64 MB | tcl-core-560z, the ThinkPad 560Z |
 | `pentium3-128mb` | Pentium III | 128 MB | the official Tiny Core 17 |
 
+A machine is for one computer or one system, not for each processor. The
+`560z` has a word for its own kernel (`nozswap`), which turns off another
+system's swap in memory. So for a Pentium II with nothing else to it, use
+`CPU=pentium2 RAM=1024 boot/qemu.sh -m 486 ...`, or in a repository
+`QEMU_CPU = pentium2`, with the machine left as it is.
+
 `TIMEOUT` is in seconds of the host's clock, and emulation is slow. A busy
 or older computer may need several times more than the one the limit was
 tried on: `TIMEOUT=1200 boot/qemu.sh ...`.

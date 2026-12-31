@@ -4,7 +4,8 @@
 #
 # The ThinkPad 560Z: Pentium II, 64 MB. nozswap is for tcl-core-560z's
 # kernel, which has no zram: without it, Tiny Core's start-up waits for
-# /dev/zram0 forever.
+# /dev/zram0 forever. For another system on a Pentium II, change the
+# processor of another machine: CPU=pentium2 boot/qemu.sh -m 486 ...
 : "${QEMU:=qemu-system-i386}"
 : "${CPU:=pentium2}"
 : "${RAM:=64}"
