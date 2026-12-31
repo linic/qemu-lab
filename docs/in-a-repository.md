@@ -56,6 +56,12 @@ docs/extensions.md says what happens in the guest and how to write
 | `QEMU_BOOTCODES`, `QEMU_EXTRA` | more boot codes (`vga=788`), more options for QEMU |
 | `QEMU_LOCAL_DIRS` | folders with extensions of yours that Tiny Core doesn't have |
 
+If the build decides which extensions there are, let `QEMU_EXTENSIONS` look
+in the folder. It's read when a target boots, after `QEMU_NEEDS` is made, so
+the other targets work before there is any:
+
+    QEMU_EXTENSIONS = $(basename $(notdir $(shell ls build/out/*.tcz 2>/dev/null)))
+
 The results of each boot have the layout that docs/method.md describes:
 `build/qemu-test/`, `build/qemu-alone/NAME/`, `build/qemu-peers/peer-N/`,
 `build/qemu-boot/NAME/`.

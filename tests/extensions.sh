@@ -38,7 +38,9 @@ QEMU_VARIABLES      = TCZ_VERSION=1.5 MY_OWN=yes
 include qemu-lab/extensions.mk
 all:
 	@echo "the default target"
-.PHONY: built
+.PHONY: built late
+late:
+	mv later out
 built:
 	@echo "building" | tee -a built.log
 X
@@ -56,6 +58,11 @@ settings() {
 	check 0 "the default target" "the default target stays the repository's" in_repository
 	check 2 "set QEMU_EXTENSIONS_DIR" "without the folder, it says what to set" in_repository QEMU_EXTENSIONS_DIR=
 	check 2 "TEST_LOAD is yes or no" "TEST_LOAD=later" in_repository TEST_LOAD=later
+	check 0 "the default target" "without a name, the other targets work" in_repository QEMU_EXTENSIONS=
+	check 2 "set QEMU_EXTENSIONS, the names" "and one that boots says what to set" in_repository qemu-disk QEMU_EXTENSIONS=
+	check 0 "lab-hello-doc" "names that exist only once the extensions are made" sh -c \
+		"mv '$work/out' '$work/later' && make -C '$work' qemu-disk QEMU_NEEDS=late \
+		'QEMU_EXTENSIONS=\$(basename \$(notdir \$(shell ls out/*.tcz 2>/dev/null)))' && cat '$work/build/qemu-disk/tcz-test.env'"
 	check 2 'not "mp3"' "QEMU_AUDIO=mp3" in_repository QEMU_AUDIO=mp3 QEMU_PEERS_AUDIO=
 	check 0 "peers.sh 2 build/qemu-peers -c " "two guests get the main test's sound card" in_repository -n qemu-test-peers \
 		QEMU_AUDIO=cables PEERS_TEST_SCRIPT=test/run.sh
@@ -72,6 +79,7 @@ settings() {
 test_() {
 	check 0 "alone=lab-hello-all version=1.5 mine=yes" "make test: all of them, then two alone" in_repository test TEST_ALONE="lab-hello lab-hello-all"
 	check 0 "hello from an extension" "what it printed is there" cat "$work/build/qemu-test/output.txt"
+	check 0 "^ok: .* 1 of them static" "a static program isn't asked for its libraries" cat "$work/build/qemu-test/output.txt"
 	holds "lab-hello alone came without the manual" sh -c "! grep -q doc '$work/build/qemu-alone/lab-hello/artifacts/loaded'"
 	check 0 "lab-hello-doc" "lab-hello-all alone brought it" cat "$work/build/qemu-alone/lab-hello-all/artifacts/loaded"
 	before=$(cat "$work/built.log")
@@ -81,7 +89,6 @@ test_() {
 console() {
 	check 0 "exit status: 0" "typing on the console, with a framebuffer" in_repository qemu-test TEST_SCRIPT=test/console.sh QEMU_BOOTCODES=vga=788
 	check 0 "800 x 600" "the picture is the framebuffer's" file "$artifacts/console-after.png"
-	check 0 "^ok: .* 1 of them static" "a static program isn't asked for its libraries" cat "$work/build/qemu-test/output.txt"
 	holds "and the command shows" sh -c "! cmp -s '$artifacts/console-before.png' '$artifacts/console-after.png'"
 }
 peers() {

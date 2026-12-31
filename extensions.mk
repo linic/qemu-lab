@@ -42,9 +42,14 @@ QEMU_LAB := $(patsubst %/,%,$(dir $(lastword $(MAKEFILE_LIST))))
 ifeq ($(strip $(QEMU_EXTENSIONS_DIR)),)
 $(error set QEMU_EXTENSIONS_DIR, the folder with your .tcz files, before including $(QEMU_LAB)/extensions.mk)
 endif
-ifeq ($(strip $(QEMU_EXTENSIONS)),)
-$(error set QEMU_EXTENSIONS, the names of your extensions, before including $(QEMU_LAB)/extensions.mk)
-endif
+# The names can come from the folder itself, when the build decides what is
+# in it. Then only a target that boots needs them, once QEMU_NEEDS is made:
+#
+#   QEMU_EXTENSIONS = $(basename $(notdir $(shell ls build/out/*.tcz 2>/dev/null)))
+#
+# With "=", not ":=", which looks once, before anything is made. And not with
+# $(wildcard), which remembers what it saw the first time.
+QEMU_EXTENSIONS ?=
 QEMU_NEEDS ?=
 # Folders with more extensions that yours or their test depend on, and that
 # Tiny Core doesn't have. Searched before Tiny Core's mirrors.
@@ -151,8 +156,11 @@ $(error TEST_LOAD is yes or no, not "$(TEST_LOAD)")
 endif
 qemu_unknown = $(filter-out wav cables,$(QEMU_AUDIO) $(QEMU_PEERS_AUDIO))
 $(if $(qemu_unknown),$(error QEMU_AUDIO and QEMU_PEERS_AUDIO are wav, cables or empty, not "$(qemu_unknown)"))
-qemu_unknown = $(filter-out $(QEMU_EXTENSIONS),$(TEST_ALONE) $(BOOT))
-$(if $(qemu_unknown),$(error TEST_ALONE and BOOT take names of QEMU_EXTENSIONS, and "$(qemu_unknown)" isn't one))
+# The names, for a recipe: they may exist only by then.
+qemu_names = $(or $(strip $(QEMU_EXTENSIONS)),$(error set QEMU_EXTENSIONS, the names of your extensions in $(QEMU_EXTENSIONS_DIR), before including $(QEMU_LAB)/extensions.mk))
+qemu_not_mine = $(filter-out $(QEMU_EXTENSIONS),$(TEST_ALONE) $(BOOT))
+qemu_check_names = $(if $(qemu_not_mine),$(error TEST_ALONE and BOOT take names of QEMU_EXTENSIONS, and "$(qemu_not_mine)" isn't one))
+$(if $(strip $(QEMU_EXTENSIONS)),$(qemu_check_names))
 
 # $(call qemu_probe,DIR,SCRIPT,NAMES,VARIABLES): the folder for a boot.
 qemu_probe = LAB_CACHE='$(QEMU_CACHE_DIR)' $(QEMU_LAB)/extensions/probe.sh -t $(2) -k $(QEMU_TINYCORE)/vmlinuz \
@@ -181,7 +189,7 @@ qemu-tinycore: ## Check that QEMU_TINYCORE has a system to boot
 endif
 
 qemu-disk: $(QEMU_NEEDS) $(TEST_FILES) qemu-tinycore
-	$(call qemu_probe,$(QEMU_DISK),$(TEST_SCRIPT),$(QEMU_EXTENSIONS))
+	$(call qemu_probe,$(QEMU_DISK),$(TEST_SCRIPT),$(qemu_names))
 
 qemu-test: qemu-disk ## Boot Tiny Core in QEMU, load the extensions, run TEST_SCRIPT
 	$(qemu_computer) $(QEMU_LAB)/boot/qemu.sh -d $(QEMU_RESULTS) -n $(QEMU_NETWORK) $(call qemu_card,$(QEMU_AUDIO)) $(qemu_boots) $(QEMU_DISK)
@@ -190,7 +198,7 @@ qemu-test: qemu-disk ## Boot Tiny Core in QEMU, load the extensions, run TEST_SC
 # which holds that extension and what its .dep brings. The others are found
 # beside it, if the .dep names them.
 define qemu_alone
-	@set -e; for name in $(1); do \
+	$(qemu_check_names)@set -e; for name in $(1); do \
 	  echo "== $$name alone, in $(2)/$$name"; \
 	  $(call qemu_probe,$(2)/$$name/disk,$(TEST_SCRIPT),$$name,TCZ_ALONE='$$name'); \
 	  $(qemu_computer) $(QEMU_LAB)/boot/qemu.sh -d $(2)/$$name -n $(QEMU_NETWORK) $(call qemu_card,$(QEMU_AUDIO)) $(qemu_boots) $(2)/$$name/disk; \
@@ -208,7 +216,7 @@ qemu-boot: $(TEST_FILES) qemu-tinycore ## One more boot of BOOT, as it is, with 
 
 qemu-peers-disk: $(QEMU_NEEDS) $(TEST_FILES) qemu-tinycore
 	@[ -n "$(PEERS_TEST_SCRIPT)" ] || { echo "set PEERS_TEST_SCRIPT, the script that every guest runs" >&2; exit 1; }
-	$(call qemu_probe,$(QEMU_BUILD_DIR)/qemu-peers-disk,$(PEERS_TEST_SCRIPT),$(QEMU_EXTENSIONS))
+	$(call qemu_probe,$(QEMU_BUILD_DIR)/qemu-peers-disk,$(PEERS_TEST_SCRIPT),$(qemu_names))
 .PHONY: qemu-peers-disk
 
 qemu-test-peers: qemu-peers-disk ## Boot QEMU_PEERS guests on one network, each running PEERS_TEST_SCRIPT
