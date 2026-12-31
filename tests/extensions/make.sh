@@ -4,8 +4,8 @@
 #
 # Make three small extensions, for the lab's own tests:
 #
-#   lab-hello.tcz       a command, and a start-up script that writes its
-#                       settings
+#   lab-hello.tcz       a command, a start-up script that writes its
+#                       settings, and a static program
 #   lab-hello-doc.tcz   its manual
 #   lab-hello-all.tcz   nothing, but its .dep brings the other two
 #
@@ -14,7 +14,7 @@
 # the mirrors.)
 #
 # usage: tests/extensions/make.sh DIR
-# Needs mksquashfs (squashfs-tools).
+# Needs mksquashfs (squashfs-tools) and gcc.
 
 set -eu
 out=$1
@@ -27,6 +27,12 @@ cat > "$work/lab-hello/usr/local/bin/lab-hello" <<'X'
 #!/bin/sh
 cat /usr/local/etc/lab-hello.conf
 X
+# A program with no library, which ends at once: system call 1 is exit.
+# probes/cpu/build.sh explains the options.
+# shellcheck disable=SC2016 # $0x80 is for the assembler
+echo 'void _start(void) { __asm__("int $0x80" : : "a"(1), "b"(0)); }' |
+	gcc -m32 -march=i386 -nostdlib -static -ffreestanding -fno-pie -no-pie -fcf-protection=none \
+		-x c -o "$work/lab-hello/usr/local/bin/lab-static" -
 # tce-load runs this file, as root, once the extension is loaded.
 cat > "$work/lab-hello/usr/local/tce.installed/lab-hello" <<'X'
 #!/bin/sh

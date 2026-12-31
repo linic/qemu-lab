@@ -9,7 +9,7 @@
 #
 # usage: tests/extensions.sh [settings|test|console|peers|film|sound|cables]...
 #   nothing: all of them. "settings" boots nothing.
-# Needs mksquashfs (squashfs-tools), ffmpeg for the films, and pulseaudio and
+# Needs mksquashfs (squashfs-tools), gcc, ffmpeg for the films, and pulseaudio and
 # pulseaudio-utils for "cables".
 
 set -u
@@ -81,6 +81,7 @@ test_() {
 console() {
 	check 0 "exit status: 0" "typing on the console, with a framebuffer" in_repository qemu-test TEST_SCRIPT=test/console.sh QEMU_BOOTCODES=vga=788
 	check 0 "800 x 600" "the picture is the framebuffer's" file "$artifacts/console-after.png"
+	check 0 "^ok: .* 1 of them static" "a static program isn't asked for its libraries" cat "$work/build/qemu-test/output.txt"
 	holds "and the command shows" sh -c "! cmp -s '$artifacts/console-before.png' '$artifacts/console-after.png'"
 }
 peers() {

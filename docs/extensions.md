@@ -24,7 +24,8 @@ docs/in-a-repository.md.
    through the `.dep` files and runs the start-up scripts.
 3. **The libraries.** Every program of every loaded extension goes through
    `ldd`. A missing library fails the test if the program is in an extension
-   under test, and is a warning in one of its dependencies. This finds a
+   under test, and is a warning in one of its dependencies. Static
+   programs, such as Go's, need no library and are only counted. This finds a
    `.dep` that forgets something. Try it on Tiny Core's own bc.tcz: at the
    time of writing, its `.dep` doesn't bring readline.
 4. **Your test**, a script for BusyBox's sh. Its exit status is the result.

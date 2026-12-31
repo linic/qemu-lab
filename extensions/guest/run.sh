@@ -120,12 +120,39 @@ fi
 # at /tmp/tcloop/<extension>) should find the shared libraries it
 # needs. Tiny Core's ldd runs the dynamic loader with
 # LD_TRACE_LOADED_OBJECTS=1, which lists them ("libx.so.1 => not
-# found") without running the program.
+# found") without running the program. A static program needs none and
+# has no dynamic loader: glibc 2.42's says so, and 2.44's crashes. So it
+# isn't asked.
 #   - In an extension under test, a missing library means that its
 #     .dep file forgot an extension: that fails the test.
 #   - In a dependency, it's a gap in that dependency's packaging: a
 #     warning. It only matters if the extension uses that file, and then
 #     the test, which runs it, fails too.
+
+# elf_kind FILE: "dynamic", "static", or nothing if it isn't an ELF file.
+# A program that needs the dynamic loader has a segment of type 2
+# (PT_DYNAMIC) in the table after the file's header. One od and one awk for
+# each file: readelf would say it too, but it's in binutils.tcz.
+elf_kind()
+{
+  od -A n -v -t x4 -N 1024 "$1" 2> /dev/null | awk '
+    { for (i = 1; i <= NF; i++) word[n++] = $i }
+    function digit(text, at) { return index("0123456789abcdef", substr(text, at, 1)) - 1 }
+    END {
+      if (word[0] != "464c457f") exit          # 7f E L F, read as one number
+      if (substr(word[1], 8) == "2") {         # 64-bit
+        start = 16; size = 14; count = word[14]; usual = (word[8] == "00000040")
+      } else {
+        start = 13; size = 8; count = word[11]; usual = (word[7] == "00000034")
+      }
+      count = 16 * digit(count, 7) + digit(count, 8)
+      # A table elsewhere, or longer than what was read: let ldd say.
+      kind = (usual && start + count * size <= n) ? "static" : "dynamic"
+      for (i = 0; i < count; i++) if (word[start + i * size] == "00000002") kind = "dynamic"
+      print kind
+    }'
+}
+
 check_libraries()
 {
   echo "== shared libraries of the loaded extensions"
@@ -139,9 +166,15 @@ check_libraries()
   missing=""
   warnings=""
   elf_files=0
+  static_files=0
   while read -r file; do
-    [ "$(od -A n -t x1 -N 4 "$file" 2> /dev/null | tr -d ' \n')" = 7f454c46 ] || continue
+    kind=$(elf_kind "$file")
+    [ -n "$kind" ] || continue
     elf_files=$((elf_files + 1))
+    if [ "$kind" = static ]; then
+      static_files=$((static_files + 1))
+      continue
+    fi
     path=${file#/tmp/tcloop/}
     extension=${path%%/*}
     for library in $(ldd "$file" 2> /dev/null | awk '/=> not found/ { print $1 }'); do
@@ -160,7 +193,7 @@ check_libraries()
     echo "FAILED: libraries missing in the extensions under test (add what provides them to the .dep):$missing"
     exit 1
   fi
-  echo "ok: $elf_files ELF files in $(find /tmp/tcloop -mindepth 1 -maxdepth 1 | wc -l) loaded extensions checked"
+  echo "ok: $elf_files ELF files in $(find /tmp/tcloop -mindepth 1 -maxdepth 1 | wc -l) loaded extensions checked, $static_files of them static"
 }
 if [ "$TCZ_LOAD" = no ]; then
   echo "== shared libraries: not checked, nothing is loaded yet (TCZ_LOAD=no)"
