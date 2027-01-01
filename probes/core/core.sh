@@ -45,7 +45,9 @@ shift $((OPTIND - 1))
 cp "$lab/probes/core/core.guest.sh" "$work/probe/run.sh"
 export RAM="${RAM:-256}"
 status=0
-"$lab/boot/qemu.sh" -m "${MACHINE:-486}" -d "$out" "$1" "$2" "$work/probe" || status=$?
+# CONSOLE: Tiny Core's start-up messages go to serial.log, for LINES, and not
+# to the screen (boot/initrd.sh).
+"$lab/boot/qemu.sh" -m "${MACHINE:-486}" -a CONSOLE=/dev/ttyS0 -d "$out" "$1" "$2" "$work/probe" || status=$?
 [ -n "$lines" ] || exit "$status"
 
 echo "== what the boot printed"

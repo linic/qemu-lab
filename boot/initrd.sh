@@ -39,9 +39,15 @@ shift $((OPTIND - 1))
 
 # norestore: don't look for saved settings; noswap: nor for swap, on what
 # is a test's disk.
+# CONSOLE: the kernel leaves this word to busybox's init, which then has the
+# screen for its console, as on a computer with no serial one. Otherwise it
+# would find the serial port at /dev/console, and say TERM=vt102 to every
+# program, those on the screen too. Tiny Core's start-up messages also go
+# there. "interactive" is a shell on the serial port: it does without.
 case $start in
-tc | interactive) user=tc words='norestore noswap' ;;
-root) user=root words='norestore noswap' ;;
+interactive) user=tc words='norestore noswap' ;;
+tc) user=tc words='norestore noswap CONSOLE=/dev/tty0' ;;
+root) user=root words='norestore noswap CONSOLE=/dev/tty0' ;;
 first) user=root words='rdinit=/lab/first.sh' ;;
 *) echo "initrd.sh: START is tc, root or first, not $start" >&2; exit 125 ;;
 esac

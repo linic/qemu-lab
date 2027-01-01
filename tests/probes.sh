@@ -44,8 +44,9 @@ for part; do
 		# shellcheck disable=SC2016 # the guest's $LAB
 		echo 'check "a file came along" grep -q hi "$LAB/x"' > "$work/test/checks.sh"
 		echo hi > "$work/x"
-		echo "Linux version 6" > "$work/test/boot-log.txt"
-		check 0 'ok    "Linux version 6"' "every program of core.gz, and one's own checks" make -C "$work" boot BOOT_FILES=x
+		# The kernel says the first, and Tiny Core's start-up the second.
+		printf 'Linux version 6\nBooting Core\n' > "$work/test/boot-log.txt"
+		check 0 'ok    "Booting Core"' "every program of core.gz, and one's own checks" make -C "$work" boot BOOT_FILES=x
 		check 0 "ok    a file came along" "which are in its output" cat "$work/build/qemu-boot/output.txt"
 		echo "no such line" >> "$work/test/boot-log.txt"
 		check 2 'FAIL  "no such line"' "a line that the boot doesn't print" make -C "$work" boot BOOT_FILES=x ;;

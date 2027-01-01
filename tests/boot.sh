@@ -19,6 +19,8 @@ tinycore="cache/tinycore/vmlinuz cache/tinycore/core.gz"
 		boot/qemu.sh -m pentium3-128mb -d "$keep" $tinycore tests/probes/who
 	check 0 "^6" "a file came back from the guest" cat "$keep/artifacts/kernel.txt"
 	check 0 "user: tc" "so did the output" cat "$keep/output.txt"
+	check 0 "TERM=linux" "the screen's shell has the TERM of a real computer" \
+		boot/qemu.sh -m pentium3-128mb $tinycore tests/probes/screen
 	check 0 "user: root" "as root, with -s root" \
 		boot/qemu.sh -m pentium3-128mb -s root $tinycore tests/probes/who
 	check 0 "user: root" "before Tiny Core's own start-up, with -s first" \

@@ -55,7 +55,7 @@ With `-d DIR` you keep the results. The folder is always laid out like this:
 | File | What |
 |---|---|
 | `output.txt` | what the probe printed |
-| `serial.log` | the serial console: the whole boot. `tail -f` follows it |
+| `serial.log` | the serial console: the kernel's messages, and what the probe prints. `tail -f` follows it |
 | `artifacts/` | the files that the probe left in `$LAB_ARTIFACTS` |
 | `screen.png` | the screen, if the time ran out |
 | `audio.wav` | what the guest played, with a sound card (`-p` or `-c`) |
@@ -93,7 +93,9 @@ the functions for a test.
 
 The lab keeps these apart because they send you to different places. The
 picture matters most for a kernel without a serial port, whose log stays
-empty.
+empty, and for a boot that stops in Tiny Core's own start-up: what that
+prints is on the screen, as on a real computer. `-a CONSOLE=/dev/ttyS0` puts
+it in `serial.log` instead.
 
 ## Finding a cause
 

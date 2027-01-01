@@ -63,6 +63,15 @@ program that hung was doing.
 **`console=` is refused** among the boot codes: the lab needs the serial
 console for the log and for a film's chapters.
 
+**The screen is init's console, and the serial port is the kernel's.** When
+busybox's init finds a serial port at `/dev/console`, it sets `TERM=vt102` for
+every program, those on the screen too. A vt102 has no Page Down and no F10
+as today's keyboards send them, so a program could fail here and work on a
+real computer, where `TERM` is `linux`. The cost: Tiny Core's start-up
+messages are on the screen, and not in `serial.log`. `probes/core/core.sh` and
+`probes/nfs/nfs.sh` read them there, so they boot with
+`CONSOLE=/dev/ttyS0`.
+
 ## Testing an extension
 
 **The library check is strict for the extensions under test, and a warning

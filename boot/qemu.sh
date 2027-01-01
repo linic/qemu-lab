@@ -56,7 +56,10 @@
 #   -b KIND:IMAGE  boot from a medium instead of KERNEL and INITRD. KIND is
 #                cd, disk or usb. The image's own core.gz must hold the
 #                lab's guest scripts already (boot/initrd.sh adds them)
-#   -a WORDS     more boot codes, for the kernel's command line
+#   -a WORDS     more boot codes, for the kernel's command line.
+#                CONSOLE=/dev/ttyS0 puts Tiny Core's start-up messages in
+#                serial.log, and not on the screen; every program of the
+#                guest then has TERM=vt102
 #   -x OPTIONS   more options for QEMU (split at spaces). -a and -x can be
 #                given more than once
 #   -w COMMAND   a command to run on the host, beside the guest: it films

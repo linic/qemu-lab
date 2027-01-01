@@ -76,13 +76,16 @@ for version in ${NFS_VERSIONS:-3}; do
 	cp "$lab/probes/nfs/nfs.guest.sh" "$work/probe/run.sh"
 	printf 'vers=%s\nname=%s\n' "${version%o}" "$name" > "$work/probe/names"
 	status=0
-	"$lab/boot/qemu.sh" -m "${MACHINE:-486}" -s root -n dhcp -d "$work/out" -a "$code tce=nfs/$name/tce" \
+	# CONSOLE: what Tiny Core says of the mount goes to serial.log, and not
+	# to the screen (boot/initrd.sh).
+	"$lab/boot/qemu.sh" -m "${MACHINE:-486}" -s root -n dhcp -d "$work/out" \
+		-a "$code tce=nfs/$name/tce CONSOLE=/dev/ttyS0" \
 		"$kernel" "$initrd" "$work/probe" || status=$?
 	if grep -qs "NFSv${version%o}" "$folder/from-guest.txt" && grep -qs "NFSv${version%o}" "$folder/tce/from-tc.txt"; then
 		echo "ok    the host sees both files that the guest wrote"
 	else
 		echo "FAIL  the host doesn't see the files that the guest wrote"
-		# Tiny Core only says "failed" on the screen. What it said:
+		# Tiny Core only says "failed" on its console. What it said:
 		grep -a -E 'Mounting|bb-mount|nfs:|NFS:|failed' "$work/out/serial.log" | head -n 8
 		status=1
 	fi
